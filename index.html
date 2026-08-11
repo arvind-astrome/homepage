@@ -1,392 +1,1308 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hub OS // Arvind</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0" />
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
-        :root { --bg: #0b0f1a; --card: rgba(30, 41, 59, 0.3); --border: #1e293b; --accent: #2bc3de; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg); color: #f1f5f9; height: 100vh; overflow: hidden; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desk — Dashboard</title>
+<script src="https://js.puter.com/v2/"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:      #EDEAE0;
+    --paper-dark: #E2DECF;
+    --ink:        #232323;
+    --ink-faint:  #6b6558;
+    --stamp-red:  #B23A2E;
+    --stamp-green:#3F6E52;
+    --mustard:    #C98A2C;
+    --desk:       #171512;
+    --desk-2:     #23201b;
+  }
 
-        /* Dashboard Layout */
-        #md-render { column-count: 4; column-gap: 1rem; height: 100%; }
-        .md-section { break-inside: avoid; margin-bottom: 0.75rem; background: var(--card); padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border); display: inline-block; width: 100%; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; min-height:100%; }
 
-        #md-render h2 { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; border-left: 3px solid; padding-left: 0.5rem; margin-bottom: 0.5rem; }
-        .md-section:nth-of-type(4n+1) h2 { border-color: #2ed8a2; color: #2ed8a2; }
-        .md-section:nth-of-type(4n+2) h2 { border-color: #d1aff8; color: #d1aff8; }
-        .md-section:nth-of-type(4n+3) h2 { border-color: #ec6183; color: #ec6183; }
-        .md-section:nth-of-type(4n+4) h2 { border-color: #e8b195; color: #e8b195; }
+  body{
+    background: radial-gradient(ellipse at 30% 0%, var(--desk-2), var(--desk) 70%);
+    font-family:'Space Mono', monospace;
+    color:var(--ink);
+    min-height:100vh;
+    padding:5vh 16px 8vh;
+  }
 
-        #md-render ul { list-style: none; padding: 0; }
-        #md-render li { margin-bottom: 0.25rem; font-size: 0.75rem; color: #97989d; }
-        #md-render a { color: inherit; text-decoration: none; transition: 0.1s; }
-        #md-render a.match { color: #fff; background: #2bc3de33; border-left: 2px solid var(--accent); padding-left: 4px; }
-        .dimmed { opacity: 0.1; filter: blur(2px); }
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; opacity:.05;
+    background-image: repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px);
+    mix-blend-mode:overlay;
+  }
 
-        .section-add-row { margin-top: 0.45rem; display: flex; align-items: center; gap: 0.35rem; }
-        .section-add-btn {
-            width: 18px; height: 18px; border-radius: 4px; border: 1px dashed #334155;
-            color: #64748b; background: transparent; display: inline-flex;
-            align-items: center; justify-content: center; cursor: pointer; transition: 0.15s;
-        }
-        .section-add-btn:hover { color: #cbd5e1; border-color: #475569; background: rgba(15, 23, 42, 0.7); }
-        .section-add-btn .material-symbols-outlined {
-            font-size: 13px;
-            line-height: 1;
-            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
-        }
-        .section-add-input {
-            flex: 1; min-width: 0; background: rgba(15, 23, 42, 0.9); border: 1px solid #334155;
-            border-radius: 4px; color: #cbd5e1; font-size: 10px; padding: 3px 6px; outline: none;
-        }
-        .section-add-input:focus { border-color: #475569; }
-        .section-add-input.invalid { border-color: #be123c; color: #fecdd3; }
+  .desk{
+    width:100%;
+    max-width:none;
+    margin:0 auto;
+    padding:0 clamp(16px, 3vw, 56px);
+  }
 
-        /* Sleek Todo Styling */
-        .todo-item {
-            display: flex; align-items: center; gap: 10px; padding: 6px 8px;
-            background: rgba(15, 23, 42, 0.4); border-radius: 6px;
-            margin-bottom: 4px; border: 1px solid transparent; transition: 0.2s;
-        }
-        .todo-section-divider {
-            display: flex;
-            align-items: center;
-            margin: 8px 2px 6px;
-            gap: 6px;
-        }
-        .todo-section-divider::after {
-            content: "";
-            flex: 1;
-            height: 1px;
-            background: linear-gradient(90deg, rgba(51, 65, 85, 0.85), rgba(51, 65, 85, 0.15));
-        }
-        .todo-section-label {
-            font-size: 8px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: #64748b;
-            text-transform: uppercase;
-            user-select: none;
-        }
-        .todo-item:hover { border-color: #334155; background: rgba(15, 23, 42, 0.8); }
-        .todo-item.is-today {
-            background: color-mix(in srgb, var(--accent) 14%, rgba(15, 23, 42, 0.55));
-            border-color: color-mix(in srgb, var(--accent) 38%, #334155);
-            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
-        }
-        .todo-item.is-today .task-text { color: #c7f7ff; }
-        .todo-item.tagged {
-            border-left: 2px solid var(--tag-color);
-            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag-color) 35%, transparent);
-        }
-        .todo-item input[type="checkbox"] {
-            appearance: none; width: 14px; height: 14px; border: 1px solid #475569;
-            border-radius: 3px; cursor: pointer; position: relative; background: #0f172a;
-        }
-        .todo-item input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
-        .todo-item input[type="checkbox"]:checked::after {
-            content: '✓'; position: absolute; color: #000; font-size: 10px; font-weight: bold; left: 2px; top: -1px;
-        }
-        .todo-item .task-text { font-size: 11px; color: #94a3b8; user-select: none; }
-        .todo-inner { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-        .todo-due-label { font-size: 9px; color: #475569; }
-        .todo-due-label.due-today { color: #2bc3de; }
-        .todo-due-label.overdue  { color: #f87171; }
-        .todo-action.has-due .material-symbols-outlined { color: #2bc3de; }
-        .todo-actions { display: flex; align-items: center; gap: 4px; }
-        .todo-action {
-            border: 1px solid transparent; background: transparent; color: #64748b;
-            width: 18px; height: 18px; border-radius: 4px; cursor: pointer; transition: 0.15s;
-            display: inline-flex; align-items: center; justify-content: center;
-        }
-        .todo-action:hover { color: #cbd5e1; border-color: #334155; background: rgba(15, 23, 42, 0.8); }
-        .todo-action .material-symbols-outlined {
-            font-size: 13px;
-            line-height: 1;
-            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
-        }
-        .todo-edit-input {
-            flex: 1;
-            min-width: 0;
-            background: rgba(15, 23, 42, 0.9);
-            border: 1px solid #334155;
-            border-radius: 4px;
-            color: #cbd5e1;
-            font-size: 11px;
-            padding: 3px 6px;
-            outline: none;
-        }
-        .todo-edit-input:focus { border-color: #475569; }
-        .tag-pill {
-            font-size: 9px; padding: 1px 5px; border-radius: 10px;
-            border: 1px solid color-mix(in srgb, var(--tag-color) 65%, #0f172a);
-            color: var(--tag-color); background: color-mix(in srgb, var(--tag-color) 10%, transparent);
-        }
-        .todo-item.done span { text-decoration: line-through; opacity: 0.4; }
+  /* ---------- masthead ---------- */
+  .masthead{
+    background:var(--paper);
+    padding:18px 26px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    box-shadow: 0 20px 50px -20px rgba(0,0,0,.7), 0 4px 14px rgba(0,0,0,.35);
+    margin-bottom:18px;
+  }
+  .masthead h1{
+    font-family:'Archivo Black', sans-serif;
+    font-size:24px;
+    letter-spacing:.02em;
+    margin:0;
+  }
+  .masthead .kicker{
+    font-size:10px;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin-bottom:2px;
+  }
+  .masthead .who{
+    text-align:right;
+    font-size:11px;
+    color:var(--ink-faint);
+  }
+  .masthead .who button{
+    background:none; border:none; color:var(--stamp-red);
+    font-family:inherit; font-size:11px; cursor:pointer;
+    text-decoration:underline; padding:0;
+  }
+  #clock{ font-size:13px; color:var(--ink); }
 
-        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; font-size: 0.6rem; text-align: center; }
-        .curr-day { background: var(--accent); color: #0b0f1a; border-radius: 2px; font-weight: bold; }
-        .due-day { background: #1e3a4a; color: #2bc3de; border-radius: 2px; font-weight: bold; cursor: default; }
+  /* ---------- gate ---------- */
+  .gate{
+    background:var(--paper);
+    text-align:center;
+    padding:46px 26px;
+    box-shadow: 0 20px 50px -20px rgba(0,0,0,.7);
+  }
+  .gate p{
+    font-size:13px; line-height:1.6; color:var(--ink-faint);
+    max-width:340px; margin:0 auto 20px;
+  }
+  .stamp-btn{
+    font-family:'Space Mono', monospace;
+    font-weight:700; font-size:13px; letter-spacing:.12em; text-transform:uppercase;
+    background:transparent; border:2px solid var(--ink); color:var(--ink);
+    padding:12px 22px; cursor:pointer; border-radius:2px;
+    transition:transform .15s ease, background .15s ease, color .15s ease;
+  }
+  .stamp-btn:hover{ background:var(--ink); color:var(--paper); }
+  .stamp-btn:active{ transform:scale(.96) rotate(-1deg); }
 
-        .cal-tooltip {
-            position: fixed; z-index: 9999;
-            background: #0f172a; border: 1px solid #334155; border-radius: 6px;
-            padding: 6px 8px; max-width: 180px; font-size: 10px;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-            pointer-events: none;
-        }
-        .cal-tooltip-task { color: #cbd5e1; padding: 1px 0; }
-        .cal-tooltip-task.done { text-decoration: line-through; opacity: 0.45; }
+  /* ---------- grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width: 760px){
+    .grid{ grid-template-columns: 1fr; }
+  }
 
-        .date-picker {
-            position: fixed; z-index: 9999;
-            background: #0f172a; border: 1px solid #334155; border-radius: 8px;
-            padding: 8px; width: 164px; box-shadow: 0 8px 24px rgba(0,0,0,0.6);
-        }
-        .dp-header {
-            display: flex; align-items: center; justify-content: space-between;
-            font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;
-            letter-spacing: 0.05em; margin-bottom: 6px;
-        }
-        .dp-nav {
-            background: transparent; border: 1px solid #334155; color: #94a3b8;
-            border-radius: 3px; cursor: pointer; padding: 0 4px; font-size: 11px; line-height: 1.4;
-        }
-        .dp-nav:hover { color: #e2e8f0; border-color: #475569; }
-        .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
-        .dp-day-label { font-size: 8px; color: #475569; text-align: center; font-weight: 700; padding-bottom: 2px; }
-        .dp-cell {
-            text-align: center; font-size: 9px; padding: 3px 0; color: #94a3b8;
-            background: transparent; border: none; border-radius: 2px; cursor: pointer; transition: 0.1s;
-        }
-        .dp-cell.today {
-            background: color-mix(in srgb, var(--accent) 22%, transparent);
-            color: #67e8f9;
-            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent);
-            font-weight: 700;
-        }
-        .dp-cell:hover { background: #1e293b; color: #e2e8f0; }
+  .card{
+    background:var(--paper);
+    padding:22px 24px 26px;
+    position:relative;
+    box-shadow: 0 20px 50px -22px rgba(0,0,0,.7), 0 4px 14px rgba(0,0,0,.3);
+  }
+  .card + .card{ margin-top:18px; }
+  .card h2{
+    font-family:'Archivo Black', sans-serif;
+    font-size:15px;
+    letter-spacing:.05em;
+    margin:0 0 4px;
+  }
+  .card .sub{
+    font-size:10.5px;
+    color:var(--ink-faint);
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .rule{ border:none; border-top:1px dashed var(--ink-faint); margin:14px 0; }
 
-        .main-title { cursor: text; }
-        .main-title-input {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 0.875rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: #2ed8a2;
-            background: rgba(15, 23, 42, 0.9);
-            border: 1px solid #334155;
-            border-radius: 4px;
-            padding: 2px 6px;
-            outline: none;
-            min-width: 180px;
-        }
-        .main-title-input:focus { border-color: #475569; }
+  /* torn edge on todo card, signature carry-over from receipt motif */
+  .card.todo::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-1px; height:16px;
+    background:var(--paper);
+    clip-path: polygon(
+      0% 0%, 5% 100%, 10% 20%, 15% 100%, 20% 15%, 25% 100%, 30% 25%,
+      35% 100%, 40% 10%, 45% 100%, 50% 20%, 55% 100%, 60% 15%,
+      65% 100%, 70% 25%, 75% 100%, 80% 10%, 85% 100%, 90% 20%,
+      95% 100%, 100% 15%, 100% 0%
+    );
+  }
 
-        .auth-gate {
-            position: fixed;
-            inset: 0;
-            z-index: 1200;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: radial-gradient(circle at 20% 20%, rgba(43, 195, 222, 0.16), transparent 40%), rgba(2, 6, 23, 0.92);
-            padding: 1rem;
-        }
-        .auth-gate.hidden { display: none; }
-        .auth-gate-card {
-            width: min(92vw, 420px);
-            border: 1px solid #1e293b;
-            background: rgba(15, 23, 42, 0.92);
-            border-radius: 12px;
-            padding: 1rem;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-        }
-        .auth-gate-title {
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: #dbeafe;
-            margin-bottom: 0.35rem;
-            letter-spacing: 0.02em;
-        }
-        .auth-gate-message {
-            font-size: 0.72rem;
-            color: #94a3b8;
-            line-height: 1.55;
-            margin-bottom: 0.9rem;
-        }
-        .auth-gate-btn {
-            width: 100%;
-            border: 1px solid #155e75;
-            background: rgba(8, 145, 178, 0.2);
-            color: #67e8f9;
-            border-radius: 8px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 0.55rem 0.75rem;
-            cursor: pointer;
-            transition: 0.15s;
-        }
-        .auth-gate-btn:hover {
-            border-color: #0e7490;
-            background: rgba(14, 116, 144, 0.3);
-            color: #a5f3fc;
-        }
-        .auth-gate-btn.hidden { display: none; }
+  /* ---------- todo card ---------- */
+  form.add-row{
+    display:flex; gap:8px; margin:0 0 6px;
+  }
+  form.add-row input[type=text]{
+    flex:1;
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--ink);
+    padding:8px 2px;
+    color:var(--ink);
+    min-width:0;
+  }
+  form.add-row input[type=text]:focus{ outline:none; border-bottom:1px solid var(--mustard); }
+  form.add-row input[type=text]::placeholder{ color:#a39d8c; }
+  form.add-row button{
+    font-family:'Space Mono', monospace;
+    font-weight:700; font-size:12px; letter-spacing:.08em;
+    background:var(--ink); color:var(--paper);
+    border:none; padding:0 14px; cursor:pointer; white-space:nowrap;
+  }
+  form.add-row button:active{ transform:scale(.97); }
 
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+  ul.items{ list-style:none; margin:12px 0 0; padding:0; }
+  .empty-state{
+    text-align:center; font-size:12px; color:var(--ink-faint);
+    padding:22px 10px; line-height:1.6;
+  }
+  li.item{
+    display:flex; align-items:flex-start; gap:10px;
+    padding:10px 0; border-bottom:1px dotted #c8c2b0;
+    animation: dropIn .25s ease;
+  }
+  li.item:last-child{ border-bottom:none; }
+  @keyframes dropIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:translateY(0); } }
+  li.item.removing{ animation: tearOut .32s ease forwards; }
+  @keyframes tearOut{ to{ opacity:0; transform:translateX(14px) rotate(3deg); max-height:0; padding:0; margin:0; } }
 
-        /* ── Mobile / Responsive ── */
-        @media (max-width: 767px) {
-            body { overflow: auto; height: auto; min-height: 100dvh; }
-            #md-render { column-count: 1; }
+  .box{
+    flex:none; width:18px; height:18px; margin-top:1px;
+    border:1.5px solid var(--ink); position:relative; cursor:pointer; background:transparent;
+  }
+  .box .stampmark{
+    position:absolute; inset:-9px -14px auto -14px;
+    font-family:'Archivo Black', sans-serif; font-size:11px; letter-spacing:.03em;
+    color:var(--stamp-green); border:2px solid var(--stamp-green);
+    padding:1px 4px; border-radius:3px;
+    transform:rotate(-14deg) scale(0); transform-origin:center;
+    background:rgba(63,110,82,.06); pointer-events:none;
+  }
+  li.item.done .box .stampmark{ animation: stampDown .28s cubic-bezier(.2,1.5,.4,1) forwards; }
+  @keyframes stampDown{
+    0%{ transform:rotate(-14deg) scale(2.4); opacity:0; }
+    60%{ transform:rotate(-14deg) scale(.9); opacity:1; }
+    100%{ transform:rotate(-14deg) scale(1); opacity:1; }
+  }
+  .label{ flex:1; font-size:13.5px; line-height:1.5; word-break:break-word; }
+  li.item.done .label{
+    color:var(--ink-faint); text-decoration:line-through;
+    text-decoration-color:var(--stamp-red); text-decoration-thickness:1.5px;
+  }
+  .del{
+    flex:none; background:none; border:none; color:var(--ink-faint);
+    font-family:'Space Mono', monospace; font-size:13px; cursor:pointer; padding:0 2px; line-height:1.5;
+  }
+  .del:hover{ color:var(--stamp-red); }
 
-            /* Sidebar becomes a fixed drawer */
-            #sidebar {
-                position: fixed; top: 0; left: 0; bottom: 0; z-index: 400;
-                width: min(80vw, 280px);
-                background: #0b0f1a;
-                border-right: 1px solid #1e293b;
-                transform: translateX(-100%);
-                transition: transform 0.25s ease;
-                overflow-y: auto;
-                padding: 1rem 0.75rem;
-                display: flex !important;
-                flex-direction: column;
-                gap: 1rem;
-            }
-            #sidebar.drawer-open {
-                transform: translateX(0);
-                box-shadow: 4px 0 24px rgba(0,0,0,0.6);
-            }
+  .totals{
+    display:flex; justify-content:space-between; font-size:11px;
+    color:var(--ink-faint); letter-spacing:.04em; margin-top:14px;
+  }
+  .clear-link{
+    background:none; border:none; padding:0; font-family:inherit; font-size:11px;
+    color:var(--stamp-red); text-decoration:underline; cursor:pointer; letter-spacing:.04em;
+  }
 
-            /* Overlay behind drawer */
-            #drawer-overlay {
-                display: none;
-                position: fixed; inset: 0; z-index: 399;
-                background: rgba(0, 0, 0, 0.55);
-                pointer-events: none;
-            }
-            #drawer-overlay.active {
-                display: block;
-                pointer-events: auto;
-            }
+  /* ---------- voice card ---------- */
+  .card.voice{ text-align:center; }
+  .ptt-wrap{
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    padding:10px 0 4px;
+  }
+  .ptt-ring{
+    width:96px; height:96px; border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 40%, #fff2, transparent 60%),
+      repeating-radial-gradient(circle, var(--paper-dark) 0 2px, var(--paper) 2px 5px);
+    border:2px solid var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:none;
+    position:relative;
+    transition:transform .1s ease;
+  }
+  .ptt-ring:active{ transform:scale(.97); }
+  .ptt-ring .dot{
+    width:26px; height:26px; border-radius:50%;
+    background:var(--ink); transition:background .15s ease;
+  }
+  .ptt-ring.recording{
+    border-color:var(--stamp-red);
+  }
+  .ptt-ring.recording .dot{
+    background:var(--stamp-red);
+    animation: dotPulse 1s ease-in-out infinite;
+  }
+  .ptt-ring.recording::before{
+    content:"";
+    position:absolute; inset:-8px; border-radius:50%;
+    border:2px solid var(--stamp-red);
+    animation: ringPulse 1.1s ease-out infinite;
+  }
+  .ptt-ring.busy{ opacity:.55; cursor:default; }
+  @keyframes dotPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(.8); } }
+  @keyframes ringPulse{
+    0%{ transform:scale(1); opacity:.6; }
+    100%{ transform:scale(1.35); opacity:0; }
+  }
 
-            /* Main content takes full width */
-            #main-grid {
-                display: block !important;
-            }
-            #dashboard-section {
-                padding: 0.75rem;
-                min-height: calc(100dvh - 54px);
-            }
-            #render-container,
-            #editor-container {
-                min-height: calc(100dvh - 86px);
-            }
-            #markdown-input {
-                min-height: calc(100dvh - 150px);
-            }
+  .ptt-label{
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint);
+  }
+  .ptt-hint{
+    font-size:10.5px; color:var(--ink-faint); line-height:1.6;
+  }
+  .ptt-hint kbd{
+    font-family:'Space Mono', monospace; background:var(--paper-dark);
+    border:1px solid var(--ink-faint); border-radius:3px;
+    padding:0 5px; font-size:10px;
+  }
 
-            /* Hide clock on small screens */
-            #clock { display: none; }
+  .voice-status{
+    font-size:12px; min-height:18px; margin-top:12px; color:var(--ink-faint);
+  }
+  .voice-status.err{ color:var(--stamp-red); }
+  .voice-status.ok{ color:var(--stamp-green); }
+  .voice-status a.vstatus-link{
+    color:inherit;
+    text-decoration:underline;
+    text-underline-offset:2px;
+    cursor:pointer;
+  }
 
-            /* Header search bar shrinks */
-            #cmd-input-wrapper { max-width: 100% !important; }
-        }
+  .voice-log{
+    list-style:none; margin:14px 0 0; padding:0; text-align:left;
+  }
+  .voice-log li{
+    font-size:11.5px; padding:7px 0; border-bottom:1px dotted #c8c2b0;
+    display:flex; justify-content:space-between; gap:10px; align-items:baseline;
+  }
+  .voice-log li:last-child{ border-bottom:none; }
+  .voice-log .vtext{ color:var(--ink); flex:1; }
+  .voice-log .vtag{
+    flex:none; font-size:9.5px; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .voice-log a.vlink{ color:var(--stamp-red); text-decoration:underline; font-size:11px; }
 
-        @media (min-width: 768px) and (max-width: 1199px) {
-            #md-render { column-count: 2; }
-        }
+  /* ---------- quick links card ---------- */
+  form.link-form{
+    display:flex; flex-direction:column; gap:8px; margin-bottom:6px;
+  }
+  form.link-form .row{ display:flex; gap:8px; align-items:center; }
+  form.link-form .row .flabel{
+    flex:none;
+    font-size:11px; letter-spacing:.04em; color:var(--ink-faint);
+    white-space:nowrap;
+  }
+  form.link-form input[type=text],
+  form.link-form input[type=url]{
+    flex:1;
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--ink);
+    padding:7px 2px;
+    color:var(--ink);
+    min-width:0;
+  }
+  form.link-form input:focus{ outline:none; border-bottom:1px solid var(--mustard); }
+  form.link-form input::placeholder{ color:#a39d8c; }
+  form.link-form button{
+    font-family:'Space Mono', monospace;
+    font-weight:700; font-size:11px; letter-spacing:.08em;
+    background:var(--ink); color:var(--paper);
+    border:none; padding:8px 14px; cursor:pointer; align-self:flex-end;
+  }
+  form.link-form button:active{ transform:scale(.97); }
 
-        @media (min-width: 1200px) and (max-width: 1599px) {
-            #md-render { column-count: 3; }
-        }
+  .link-hint{ font-size:10px; color:#a39d8c; margin:2px 0 0; line-height:1.5; }
+  .link-status{ font-size:11px; margin:6px 0 0; min-height:14px; color:var(--ink-faint); }
+  .link-status.err{ color:var(--stamp-red); }
+  .link-status.ok{ color:var(--stamp-green); }
 
-        /* Hamburger btn (hidden on desktop) */
-        #drawer-toggle {
-            display: none;
-            cursor: pointer;
-            position: relative;
-            z-index: 401;
-        }
-        @media (max-width: 767px) {
-            #drawer-toggle { display: flex; }
-        }
-    </style>
+  ul.custom-list{ list-style:none; margin:10px 0 0; padding:0; }
+  ul.custom-list li{
+    display:flex; align-items:baseline; gap:8px;
+    font-size:11.5px; padding:8px 0; border-bottom:1px dotted #c8c2b0;
+  }
+  ul.custom-list li:last-child{ border-bottom:none; }
+  ul.custom-list .cphrase{ color:var(--ink); font-weight:700; white-space:nowrap; }
+  ul.custom-list .curl{
+    flex:1; color:var(--ink-faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    text-decoration:none;
+  }
+  ul.custom-list .curl:hover{ color:var(--stamp-red); }
+  ul.custom-list .cdel{
+    flex:none; background:none; border:none; color:var(--ink-faint);
+    font-family:'Space Mono', monospace; font-size:12px; cursor:pointer; padding:0 2px;
+  }
+  ul.custom-list .cdel:hover{ color:var(--stamp-red); }
+  .custom-empty{ font-size:11px; color:var(--ink-faint); padding:6px 0 2px; }
+
+  .usage-bar-track{
+    height:8px; width:100%;
+    background:var(--paper-dark);
+    border:1px solid var(--ink);
+    overflow:hidden;
+    margin-top:4px;
+  }
+  .usage-bar-fill{
+    height:100%; width:0%;
+    background:var(--mustard);
+    transition:width .4s ease;
+  }
+  .usage-bar-fill.warn{ background:var(--stamp-red); }
+  .usage-text{
+    font-size:11.5px; color:var(--ink-faint);
+    margin-top:8px; line-height:1.5;
+  }
+  .usage-refresh{
+    background:none; border:none; padding:0; margin-top:6px;
+    font-family:'Space Mono', monospace; font-size:11px;
+    color:var(--ink-faint); text-decoration:underline; cursor:pointer;
+  }
+  .usage-refresh:hover{ color:var(--ink); }
+
+  .powered{ text-align:center; margin-top:16px; font-size:10px; color:#9a9382; }
+  .powered a{ color:#9a9382; }
+
+  /* ---------- settings trigger ---------- */
+  .settings-btn{
+    flex:none;
+    width:34px; height:34px;
+    display:flex; align-items:center; justify-content:center;
+    background:transparent;
+    border:1.5px solid var(--ink);
+    color:var(--ink);
+    border-radius:2px;
+    cursor:pointer;
+    font-size:15px;
+    transition:transform .15s ease, background .15s ease, color .15s ease;
+  }
+  .settings-btn:hover{ background:var(--ink); color:var(--paper); }
+  .settings-btn:active{ transform:rotate(25deg); }
+
+  /* ---------- settings modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(10,9,7,.62);
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:8vh 16px 8vh;
+    overflow-y:auto;
+    z-index:50;
+  }
+  .modal-panel{
+    background:var(--paper);
+    width:100%;
+    max-width:480px;
+    padding:22px 24px 26px;
+    position:relative;
+    box-shadow: 0 30px 70px -20px rgba(0,0,0,.75);
+    animation: modalIn .18s ease;
+  }
+  @keyframes modalIn{ from{ opacity:0; transform:translateY(-8px) scale(.98); } to{ opacity:1; transform:translateY(0) scale(1); } }
+  .modal-panel .modal-close{
+    position:absolute; top:14px; right:16px;
+    background:none; border:none; color:var(--ink-faint);
+    font-family:'Space Mono', monospace; font-size:16px; cursor:pointer; line-height:1;
+  }
+  .modal-panel .modal-close:hover{ color:var(--stamp-red); }
+
+  .hidden{ display:none !important; }
+
+  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
 </head>
-<body class="flex flex-col">
+<body>
 
-    <div id="auth-gate" class="auth-gate">
-        <div class="auth-gate-card">
-            <h2 class="auth-gate-title">Private Workspace</h2>
-            <p id="auth-gate-message" class="auth-gate-message">Connect with Pantry sync token (PANTRY_ID[:BASKET_NAME]).</p>
-            <button id="auth-signin-btn" class="auth-gate-btn">Connect Pantry</button>
-        </div>
+  <div class="desk">
+    <div class="masthead">
+      <div>
+        <div class="kicker">control desk</div>
+        <h1>DASHBOARD</h1>
+      </div>
+      <div id="clock">—</div>
+      <button type="button" class="settings-btn hidden" id="settingsBtn" title="Configure voice commands" aria-label="Configure voice commands">⚙</button>
+      <div class="who hidden" id="whoBlock">
+        signed in as <strong id="whoami"></strong><br>
+        <button id="signOutBtn">sign out</button>
+      </div>
     </div>
 
-    <div id="drawer-overlay"></div>
+    <!-- Sign-in gate -->
+    <div class="gate" id="gate">
+      <p>Sign in with your Puter account to open your desk. Tasks save to your account and sync anywhere you sign in.</p>
+      <button class="stamp-btn" id="signInBtn">Sign In With Puter</button>
+    </div>
 
-    <header class="flex justify-between items-center px-4 py-2 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md sticky top-0 z-300">
-        <div class="flex items-center space-x-6 flex-1">
-            <button id="drawer-toggle" class="p-1.5 hover:bg-slate-800 rounded text-slate-400 items-center justify-center" aria-label="Toggle sidebar">
-                <i data-lucide="menu" class="w-4 h-4"></i>
-            </button>
-            <div class="flex items-center">
-                <span id="app-title" class="main-title text-[#2ed8a2] font-bold tracking-tighter text-sm" title="Click to edit">Home</span>
-                <input id="app-title-input" type="text" class="main-title-input hidden" aria-label="Edit main title" />
+    <!-- Dashboard body -->
+    <div id="app" class="hidden">
+      <div class="grid">
+
+        <!-- Left column: voice + usage -->
+        <div>
+          <div class="card voice">
+            <h2>Voice Control</h2>
+            <div class="sub">say a task, or "open &lt;site&gt;" — AI-matched</div>
+
+            <div class="ptt-wrap">
+              <div class="ptt-ring" id="pttRing" role="button" tabindex="0" aria-label="Hold to talk">
+                <div class="dot"></div>
+              </div>
+              <div class="ptt-label" id="pttLabel">Hold to talk</div>
+              <div class="ptt-hint">Hold the button, or hold <kbd>Space</kbd></div>
             </div>
-            <div id="cmd-input-wrapper" class="relative w-full max-w-md">
-                <i data-lucide="terminal" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500"></i>
-                <input type="text" id="cmd-input" placeholder="Type shortcut or search..." class="w-full bg-slate-900/50 border border-slate-800 rounded-md py-1.5 pl-10 pr-4 text-xs font-mono text-cyan-400 focus:outline-none focus:border-cyan-500/30 transition-all">
+
+            <div class="voice-status" id="voiceStatus"></div>
+
+            <ul class="voice-log" id="voiceLog"></ul>
+
+            <hr class="rule">
+            <button type="button" class="usage-refresh" id="openSettingsLink">⚙ configure voice commands</button>
+          </div>
+
+          <div class="card">
+            <h2>Usage This Month</h2>
+            <div class="sub">your Puter account allowance</div>
+
+            <div class="usage-bar-track">
+              <div class="usage-bar-fill" id="usageBarFill"></div>
             </div>
-            <div id="clock" class="font-mono text-xs text-slate-600 border-l border-slate-800 pl-4">00:00:00</div>
+            <div class="usage-text" id="usageText">Loading…</div>
+            <button type="button" class="usage-refresh" id="usageRefresh">refresh</button>
+          </div>
         </div>
-        <div class="flex space-x-1 ml-4">
-            <button id="toggle-editor-btn" class="p-1.5 hover:bg-slate-800 rounded text-slate-500"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
-            <button id="download-md-btn" class="p-1.5 hover:bg-slate-800 rounded text-slate-500"><i data-lucide="download" class="w-4 h-4"></i></button>
+
+        <!-- Right column: To-do -->
+        <div class="card todo">
+          <h2>Today's List</h2>
+          <div class="sub">tap to check off, tap ✕ to remove</div>
+
+          <form class="add-row" id="addForm">
+            <input type="text" id="newItem" placeholder="Add an item…" maxlength="200" autocomplete="off">
+            <button type="submit">ADD</button>
+          </form>
+
+          <ul class="items" id="items"></ul>
+
+          <div class="totals">
+            <span id="countLine">0 items</span>
+            <button class="clear-link" id="clearDone">clear checked</button>
+          </div>
         </div>
-    </header>
 
-    <main id="main-grid" class="flex-1 grid grid-cols-12 overflow-hidden">
-        <aside id="sidebar" class="col-span-2 border-r border-slate-800 p-3 flex flex-col space-y-4 overflow-hidden bg-slate-950/20">
-            <div id="calendars-container" class="space-y-3"></div>
+      </div>
+    </div>
 
-            <div class="flex-1 flex flex-col min-h-0 pt-4 border-t border-slate-800">
-                <h3 class="text-[9px] font-bold text-slate-600 uppercase mb-3 flex justify-between items-center px-1">
-                    Terminal_Tasks
-                    <span id="task-count" class="text-cyan-600 font-mono">0</span>
-                </h3>
+    <!-- Custom commands configuration (hidden until opened via the gear button) -->
+    <div class="modal-overlay hidden" id="settingsModal">
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Configure voice commands">
+        <button type="button" class="modal-close" id="settingsClose" aria-label="Close">✕</button>
+        <h2>Custom Commands</h2>
+        <div class="sub">teach it a phrase and a link</div>
 
-                <div id="todo-list" class="flex-1 overflow-y-auto space-y-1 pr-1"></div>
+        <form class="link-form" id="linkForm">
+          <div class="row">
+            <span class="flabel">When I want to</span>
+            <input type="text" id="linkPhrase" placeholder="chat with Adithyan" autocomplete="off">
+          </div>
+          <div class="row">
+            <span class="flabel">open this:</span>
+            <input type="text" id="linkUrl" placeholder="https://chat.google.com/…" autocomplete="off">
+          </div>
+          <div class="row" style="justify-content:flex-end;">
+            <button type="submit">SAVE</button>
+          </div>
+        </form>
+        <div class="link-hint">e.g. “open Claude” → https://claude.ai — say it however feels natural when speaking</div>
+        <div class="link-status" id="linkStatus"></div>
 
-                <div class="mt-3 pt-3 border-t border-slate-900">
-                    <input type="text" id="todo-input" placeholder="+ New task..." class="w-full bg-slate-900/80 border border-slate-800 rounded p-2 text-[10px] outline-none focus:border-cyan-900">
-                </div>
-            </div>
-        </aside>
+        <ul class="custom-list" id="customList"></ul>
+      </div>
+    </div>
 
-        <section id="dashboard-section" class="col-span-10 p-4 overflow-y-auto">
-            <div id="render-container" class="h-full"><div id="md-render"></div></div>
-            <div id="editor-container" class="hidden h-full flex flex-col space-y-2">
-                <textarea id="markdown-input" class="flex-1 w-full p-6 rounded bg-slate-900/50 border border-slate-800 text-slate-400 font-mono text-xs outline-none focus:border-slate-700 transition-all"></textarea>
-                <div class="flex justify-between items-center">
-                    <span class="text-[10px] text-slate-600 font-mono">RAW_MARKDOWN_EDITOR</span>
-                    <div class="flex items-center gap-2">
-                        <button id="cancel-editor-btn" class="bg-slate-700/20 hover:bg-slate-700/40 text-slate-300 border border-slate-600/50 px-4 py-1.5 rounded text-xs font-bold transition-all">CANCEL</button>
-                        <button id="commit-editor-btn" class="bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-400 border border-cyan-600/50 px-6 py-1.5 rounded text-xs font-bold transition-all">COMMIT_CHANGES</button>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-    <script type="module" src="./js/main.js"></script>
+    <div class="powered">Powered by <a href="https://developer.puter.com" target="_blank" rel="noopener">Puter</a></div>
+  </div>
+
+<script>
+(function(){
+  const KEY = 'todo-items-v1';
+
+  // ---------- element refs ----------
+  const gate        = document.getElementById('gate');
+  const app         = document.getElementById('app');
+  const signInBtn   = document.getElementById('signInBtn');
+  const signOutBtn  = document.getElementById('signOutBtn');
+  const whoBlock    = document.getElementById('whoBlock');
+  const whoami      = document.getElementById('whoami');
+  const addForm     = document.getElementById('addForm');
+  const newItem     = document.getElementById('newItem');
+  const itemsEl     = document.getElementById('items');
+  const countLine   = document.getElementById('countLine');
+  const clearDone   = document.getElementById('clearDone');
+  const clockEl     = document.getElementById('clock');
+  const pttRing     = document.getElementById('pttRing');
+  const pttLabel    = document.getElementById('pttLabel');
+  const voiceStatus = document.getElementById('voiceStatus');
+  const voiceLog    = document.getElementById('voiceLog');
+  const linkForm     = document.getElementById('linkForm');
+  const linkPhrase   = document.getElementById('linkPhrase');
+  const linkUrl      = document.getElementById('linkUrl');
+  const linkStatus   = document.getElementById('linkStatus');
+  const customList   = document.getElementById('customList');
+  const usageBarFill = document.getElementById('usageBarFill');
+  const usageText    = document.getElementById('usageText');
+  const usageRefresh = document.getElementById('usageRefresh');
+  const settingsBtn      = document.getElementById('settingsBtn');
+  const settingsModal    = document.getElementById('settingsModal');
+  const settingsClose    = document.getElementById('settingsClose');
+  const openSettingsLink = document.getElementById('openSettingsLink');
+
+  let items = [];
+  let customLinks = [];
+  const CUSTOM_KEY = 'custom-links-v1';
+
+  // ---------- clock ----------
+  function tickClock(){
+    const now = new Date();
+    clockEl.textContent = now.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' })
+      + ' · ' + now.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' });
+  }
+  tickClock();
+  setInterval(tickClock, 15000);
+
+  // ---------- todo helpers ----------
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  async function save(){
+    try{ await puter.kv.set(KEY, items); }
+    catch(err){ console.error('Failed to save items', err); }
+  }
+
+  function render(){
+    itemsEl.innerHTML = '';
+    if(items.length === 0){
+      itemsEl.innerHTML = '<div class="empty-state">Nothing on the list.<br>Add your first item above, or say one.</div>';
+    }
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.className = 'item' + (item.done ? ' done' : '');
+      li.dataset.id = item.id;
+
+      const box = document.createElement('button');
+      box.type = 'button';
+      box.className = 'box';
+      box.setAttribute('aria-label', item.done ? 'Mark as not done' : 'Mark as done');
+      box.innerHTML = '<span class="stampmark">DONE</span>';
+      box.addEventListener('click', () => toggleItem(item.id));
+
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = item.text;
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.setAttribute('aria-label', 'Delete item');
+      del.textContent = '✕';
+      del.addEventListener('click', () => removeItem(item.id));
+
+      li.appendChild(box);
+      li.appendChild(label);
+      li.appendChild(del);
+      itemsEl.appendChild(li);
+    });
+
+    const remaining = items.filter(i => !i.done).length;
+    countLine.textContent = items.length === 0 ? '0 items' : `${remaining} of ${items.length} remaining`;
+  }
+
+  function toggleItem(id){
+    const item = items.find(i => i.id === id);
+    if(!item) return;
+    item.done = !item.done;
+    render();
+    save();
+  }
+
+  function removeItem(id){
+    const li = itemsEl.querySelector(`li[data-id="${id}"]`);
+    const finish = () => { items = items.filter(i => i.id !== id); render(); save(); };
+    if(li){
+      li.classList.add('removing');
+      li.addEventListener('animationend', finish, { once:true });
+    } else { finish(); }
+  }
+
+  function addItem(text){
+    text = text.trim();
+    if(!text) return;
+    items.unshift({ id: uid(), text, done:false, createdAt: Date.now() });
+    render();
+    save();
+  }
+
+  addForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    addItem(newItem.value);
+    newItem.value = '';
+    newItem.focus();
+  });
+
+  clearDone.addEventListener('click', () => {
+    const doneIds = items.filter(i => i.done).map(i => i.id);
+    if(doneIds.length === 0) return;
+    doneIds.forEach(id => {
+      const li = itemsEl.querySelector(`li[data-id="${id}"]`);
+      if(li) li.classList.add('removing');
+    });
+    setTimeout(() => { items = items.filter(i => !i.done); render(); save(); }, 320);
+  });
+
+  async function loadItems(){
+    try{
+      const stored = await puter.kv.get(KEY);
+      if(Array.isArray(stored)) items = stored;
+      else if(typeof stored === 'string' && stored){
+        try{ items = JSON.parse(stored) || []; }catch(_){ items = []; }
+      } else items = [];
+    }catch(err){
+      console.error('Failed to load items', err);
+      items = [];
+    }
+    render();
+  }
+
+  // ---------- custom voice commands (phrase -> link) ----------
+  function normalizePhrase(s){
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[^\w\s]/g, '')   // strip punctuation
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function cuid(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+  async function saveCustomLinks(){
+    try{ await puter.kv.set(CUSTOM_KEY, customLinks); }
+    catch(err){ console.error('Failed to save custom links', err); }
+  }
+
+  async function loadCustomLinks(){
+    try{
+      const stored = await puter.kv.get(CUSTOM_KEY);
+      if(Array.isArray(stored)) customLinks = stored;
+      else customLinks = [];
+    }catch(err){
+      customLinks = [];
+    }
+    renderCustomLinks();
+  }
+
+  function renderCustomLinks(){
+    customList.innerHTML = '';
+    if(customLinks.length === 0){
+      customList.innerHTML = '<div class="custom-empty">No custom commands yet.</div>';
+      return;
+    }
+    customLinks.forEach(c => {
+      const li = document.createElement('li');
+
+      const phrase = document.createElement('span');
+      phrase.className = 'cphrase';
+      phrase.textContent = '“' + c.phrase + '”';
+
+      const link = document.createElement('a');
+      link.className = 'curl';
+      link.href = c.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = c.url.replace(/^https?:\/\//,'');
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'cdel';
+      del.setAttribute('aria-label', 'Delete command');
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        customLinks = customLinks.filter(x => x.id !== c.id);
+        renderCustomLinks();
+        saveCustomLinks();
+      });
+
+      li.appendChild(phrase);
+      li.appendChild(link);
+      li.appendChild(del);
+      customList.appendChild(li);
+    });
+  }
+
+  // Cleans a taught phrase/URL pair coming from the two-field form: strips
+  // wrapping quotes people naturally type around either value, and makes
+  // sure the URL has an explicit protocol.
+  function cleanCommandFields(rawPhrase, rawUrl){
+    let phrase = String(rawPhrase || '').trim();
+    let url = String(rawUrl || '').trim();
+
+    // Strip wrapping quotes/brackets from either field.
+    const stripWrap = (s) => s.replace(/^[<"'“”‘’]+/, '').replace(/[>"'“”‘’.\s]+$/, '').trim();
+    phrase = stripWrap(phrase);
+    url = stripWrap(url);
+
+    // Tolerate a leftover "when i want to" / "open" if someone pastes a
+    // full sentence into either field out of habit.
+    phrase = phrase.replace(/^when\s+i\s+(?:want\s+to\s+|wanna\s+|say\s+)?/i, '').trim();
+    url = url.replace(/^open\s+/i, '').trim();
+
+    if(!phrase || !url) return null;
+    if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+    return { phrase, url };
+  }
+
+  function setLinkStatus(msg, kind){
+    linkStatus.textContent = msg || '';
+    linkStatus.classList.toggle('err', kind === 'err');
+    linkStatus.classList.toggle('ok', kind === 'ok');
+  }
+
+  linkForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const parsed = cleanCommandFields(linkPhrase.value, linkUrl.value);
+    if(!parsed){
+      setLinkStatus('Fill in both fields — a phrase and a link.', 'err');
+      return;
+    }
+
+    customLinks.unshift({ id: cuid(), phrase: parsed.phrase, url: parsed.url });
+    linkPhrase.value = '';
+    linkUrl.value = '';
+    setLinkStatus('Saved: “' + parsed.phrase + '”', 'ok');
+    setTimeout(() => setLinkStatus(''), 4000);
+    renderCustomLinks();
+    saveCustomLinks();
+  });
+
+  // ---------- settings modal (custom voice commands) ----------
+  function openSettings(){
+    settingsModal.classList.remove('hidden');
+    setTimeout(() => linkPhrase.focus(), 10);
+  }
+  function closeSettings(){
+    settingsModal.classList.add('hidden');
+  }
+  settingsBtn.addEventListener('click', openSettings);
+  openSettingsLink.addEventListener('click', openSettings);
+  settingsClose.addEventListener('click', closeSettings);
+  settingsModal.addEventListener('click', (e) => { if(e.target === settingsModal) closeSettings(); });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && !settingsModal.classList.contains('hidden')) closeSettings();
+  });
+
+  // ---------- account usage (Puter's free monthly allowance) ----------
+  // Resources are metered in microcents ($0.01 = 1,000,000 microcents),
+  // so dollars = microcents / 100,000,000.
+  function microcentsToDollars(micro){
+    return (Number(micro) || 0) / 100000000;
+  }
+
+  function formatDollars(n){
+    return '$' + n.toFixed(n < 1 ? 4 : 2);
+  }
+
+  async function loadUsage(){
+    usageText.textContent = 'Loading…';
+    try{
+      const usage = await puter.auth.getMonthlyUsage();
+      const info = (usage && usage.allowanceInfo) || {};
+      const allowanceMicro = Number(info.monthUsageAllowance) || 0;
+      const remainingMicro = Number(info.remaining) || 0;
+      const usedMicro = Math.max(allowanceMicro - remainingMicro, 0);
+
+      const allowance = microcentsToDollars(allowanceMicro);
+      const used = microcentsToDollars(usedMicro);
+      const pct = allowanceMicro > 0 ? Math.min(100, (usedMicro / allowanceMicro) * 100) : 0;
+
+      usageBarFill.style.width = pct.toFixed(1) + '%';
+      usageBarFill.classList.toggle('warn', pct >= 85);
+      usageText.textContent =
+        `${formatDollars(used)} of ${formatDollars(allowance)} used this month (${pct.toFixed(1)}%)`;
+    }catch(err){
+      console.error('Failed to load usage', err);
+      usageBarFill.style.width = '0%';
+      usageText.textContent = 'Couldn\u2019t load usage right now.';
+    }
+  }
+
+  usageRefresh.addEventListener('click', loadUsage);
+
+  // Finds the best-matching custom command for a spoken phrase, checking
+  // both the raw utterance and the utterance with a leading "open/go to/…"
+  // stripped off, so "Chat with Gaurav" and "open chat with Gaurav" both match.
+  function findCustomMatch(text){
+    const norm = normalizePhrase(text);
+    const stripped = normalizePhrase(
+      text.replace(/^(?:please\s+)?(?:open|go to|navigate to|launch|pull up|show me)\s+/i, '')
+    );
+    let best = null;
+    let bestLen = 0;
+    customLinks.forEach(c => {
+      const cn = normalizePhrase(c.phrase);
+      if(!cn) return;
+      const matches = norm === cn || stripped === cn || norm.includes(cn) || stripped.includes(cn);
+      if(matches && cn.length > bestLen){
+        best = c;
+        bestLen = cn.length;
+      }
+    });
+    return best;
+  }
+
+  function resolveUrl(rawPhrase){
+    let phrase = rawPhrase.toLowerCase().trim()
+      .replace(/\bwebsite\b/g, '')
+      .replace(/\bthe\b/g, '')
+      .replace(/\bplease\b/g, '')
+      .replace(/\bdot\s+com\b/g, '.com')
+      .replace(/\bdot\s+org\b/g, '.org')
+      .replace(/\bdot\s+net\b/g, '.net')
+      .replace(/[.\s]+$/,'')
+      .trim();
+
+    if(!phrase) return null;
+
+    if(/^https?:\/\//i.test(phrase)) return phrase;
+
+    const noSpace = phrase.replace(/\s+/g, '');
+    if(/^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(noSpace)) return 'https://' + noSpace;
+
+    // No guessing beyond this point — only custom commands, or things
+    // that were already stated as an explicit domain/URL, ever open.
+    return null;
+  }
+
+  function parseVoiceCommand(text){
+    const t = text.trim();
+
+    // "remind me to buy milk" -> add "buy milk"
+    const remindMatch = t.match(/^(?:please\s+)?remind me to\s+(.+)$/i);
+    if(remindMatch) return { type:'add', text: remindMatch[1].trim() };
+
+    // "add to my todo/list/tasks [:,] buy milk" -> add "buy milk"
+    const addMatch = t.match(/^(?:please\s+)?add(?:\s+(?:this|that))?(?:\s+to\s+(?:my\s+)?(?:to-?do(?:\s+list)?|list|tasks?))?[:,]?\s+(.+)$/i);
+    if(addMatch) return { type:'add', text: addMatch[1].trim() };
+
+    // "open/go to/launch <site>"
+    const openMatch = t.match(/^(?:please\s+)?(?:open|go to|navigate to|launch|pull up|show me)\s+(.+)$/i);
+    if(openMatch) return { type:'open', phrase: openMatch[1] };
+
+    return { type:'add', text: t };
+  }
+
+  // ---------- AI-assisted command routing ----------
+  // Rather than requiring an exact/fuzzy string match, ask a small free
+  // model (via puter.ai.chat's tool calling) what the speaker most likely
+  // meant. Two tools are offered — one per known command, resolved by
+  // our own indexed list — plus a generic "add a task" tool. The model
+  // picks whichever tool fits and supplies its arguments; we never trust
+  // a URL it invents, only ones we already had in customLinks.
+  async function classifyWithAI(text){
+    const validLinks = customLinks.filter(c => c.phrase && c.phrase.trim());
+
+    const commandList = validLinks.length
+      ? validLinks.map((c, i) => `${i + 1}. "${c.phrase.trim()}"`).join('\n')
+      : '(no custom commands taught yet)';
+
+    const tools = [
+      {
+        type: 'function',
+        function: {
+          name: 'open_command',
+          description:
+            'Open the link for one of the user\'s previously-taught voice commands. Use this when the ' +
+            'user is asking to open, go to, chat with, message, talk to, call, or otherwise reach one of ' +
+            'the destinations below — even if the wording differs, or a name in the transcript was ' +
+            'mis-heard by speech-to-text. Speech-to-text often garbles names (e.g. "Gaurav" heard as ' +
+            '"Guru", "Gora", or "Girav") — use phonetic similarity and context to still match the right ' +
+            'command in that case, rather than treating the mis-heard name as a literal new task.\n\n' +
+            'Known commands:\n' + commandList,
+          parameters: {
+            type: 'object',
+            properties: {
+              command_index: {
+                type: 'integer',
+                description: 'The number of the best-matching command from the list above.',
+                minimum: 1,
+                maximum: Math.max(validLinks.length, 1)
+              }
+            },
+            required: ['command_index']
+          }
+        }
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'add_todo',
+          description:
+            'Add a new task to the user\'s to-do list. Use this for anything that is not a request to ' +
+            'open one of the known commands above. Strip wrapper phrasing like "add to my todo", "add to ' +
+            'my list", "remind me to", "add task", "please add", etc, keeping only the actual task content.',
+          parameters: {
+            type: 'object',
+            properties: {
+              task: {
+                type: 'string',
+                description: 'The cleaned-up task text to add to the to-do list.'
+              }
+            },
+            required: ['task']
+          }
+        }
+      }
+    ];
+
+    const prompt =
+      'The user said (transcribed from speech — may contain recognition errors, especially in names): ' +
+      `"${text}"\n\n` +
+      'Call exactly one tool: open_command if this is a request to reach a known destination (correcting ' +
+      'for likely mis-transcribed names/wording), otherwise add_todo for a new task.';
+
+    const response = await puter.ai.chat(prompt, { model: 'gpt-5-nano', tools });
+    const toolCall = response && response.message && Array.isArray(response.message.tool_calls)
+      ? response.message.tool_calls[0]
+      : null;
+    if(!toolCall || !toolCall.function) return null;
+
+    let args = {};
+    try{ args = JSON.parse(toolCall.function.arguments || '{}'); }catch(_){ args = {}; }
+
+    if(toolCall.function.name === 'open_command' && Number.isInteger(args.command_index)){
+      const match = validLinks[args.command_index - 1];
+      // In range -> resolved directly from our own list (never trusts a
+      // URL from the model itself). Out of range/hallucinated -> fall back.
+      if(match) return { intent:'open', destination: match.phrase, url: match.url };
+      return { intent:'add', task: text };
+    }
+
+    if(toolCall.function.name === 'add_todo' && typeof args.task === 'string' && args.task.trim()){
+      return { intent:'add', task: args.task.trim() };
+    }
+
+    return null;
+  }
+
+  function openResolvedLink(text, label, url){
+    const host = url.replace(/^https?:\/\//,'').split('/')[0];
+    const win = window.open(url, '_blank', 'noopener');
+    if(win){
+      setVoiceStatus('Opening ' + label, 'ok');
+      logVoiceEntry(text, 'opened');
+    } else {
+      setVoiceStatus('Blocked by the browser — tap to open ' + host, 'err', { url });
+      logVoiceEntry(text, 'open', url);
+    }
+  }
+
+  // Tries the AI router first — it resolves matches by index against our
+  // own list, so it can never return a URL we didn't already know about.
+  // Falls back to plain rule-based parsing if the AI is unavailable or
+  // returns something malformed.
+  async function routeCommand(text){
+    let outcome = null;
+    try{ outcome = await classifyWithAI(text); }
+    catch(err){ console.warn('AI command routing failed, using rule-based fallback', err); }
+
+    if(outcome && outcome.intent === 'open' && outcome.destination && outcome.url){
+      openResolvedLink(text, outcome.destination, outcome.url);
+      return;
+    } else if(outcome && outcome.intent === 'add' && outcome.task){
+      addItem(outcome.task);
+      setVoiceStatus('Added: “' + outcome.task + '”', 'ok');
+      logVoiceEntry(text, 'added');
+      return;
+    }
+
+    // Rule-based fallback
+    const customMatch = findCustomMatch(text);
+    if(customMatch){ openResolvedLink(text, customMatch.phrase, customMatch.url); return; }
+
+    const cmd = parseVoiceCommand(text);
+    if(cmd.type === 'open'){
+      const url = resolveUrl(cmd.phrase);
+      if(url){ openResolvedLink(text, cmd.phrase, url); }
+      else{
+        setVoiceStatus('Couldn\u2019t find that link.', 'err');
+        logVoiceEntry(text, 'unrecognized');
+      }
+    } else {
+      addItem(cmd.text);
+      setVoiceStatus('Added: “' + cmd.text + '”', 'ok');
+      logVoiceEntry(text, 'added');
+    }
+  }
+
+  function logVoiceEntry(text, tag, url){
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.className = 'vtext';
+    span.textContent = '“' + text + '”';
+    li.appendChild(span);
+
+    if(url){
+      const a = document.createElement('a');
+      a.className = 'vlink';
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'open ↗';
+      li.appendChild(a);
+    } else {
+      const t = document.createElement('span');
+      t.className = 'vtag';
+      t.textContent = tag;
+      li.appendChild(t);
+    }
+
+    voiceLog.prepend(li);
+    while(voiceLog.children.length > 5) voiceLog.removeChild(voiceLog.lastChild);
+  }
+
+  function setVoiceStatus(msg, kind, link){
+    voiceStatus.textContent = '';
+    voiceStatus.classList.toggle('err', kind === 'err');
+    voiceStatus.classList.toggle('ok', kind === 'ok');
+    if(!msg) return;
+
+    if(link){
+      const a = document.createElement('a');
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.className = 'vstatus-link';
+      a.textContent = msg;
+      voiceStatus.appendChild(a);
+    } else {
+      voiceStatus.textContent = msg;
+    }
+  }
+
+  // ---------- push-to-talk recording ----------
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let isRecording = false;
+  let isBusy = false; // transcribing
+
+  function micSupported(){
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  }
+
+  function pickMimeType(){
+    const candidates = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'];
+    for(const type of candidates){
+      if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) return type;
+    }
+    return '';
+  }
+
+  function extensionFor(mimeType){
+    if(mimeType.includes('mp4')) return 'mp4';
+    if(mimeType.includes('ogg')) return 'ogg';
+    if(mimeType.includes('wav')) return 'wav';
+    return 'webm';
+  }
+
+  function bareMimeType(mimeType){
+    return (mimeType || 'audio/webm').split(';')[0].trim();
+  }
+
+  function setPttVisual(state){
+    pttRing.classList.remove('recording', 'busy');
+    if(state === 'recording'){ pttRing.classList.add('recording'); pttLabel.textContent = 'Listening…'; }
+    else if(state === 'busy'){ pttRing.classList.add('busy'); pttLabel.textContent = 'Working…'; }
+    else { pttLabel.textContent = 'Hold to talk'; }
+  }
+
+  async function startRecording(){
+    if(isRecording || isBusy) return;
+    if(!micSupported()){ setVoiceStatus('Voice input isn\u2019t supported in this browser.', 'err'); return; }
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+      audioChunks = [];
+      const mimeType = pickMimeType();
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+      mediaRecorder.addEventListener('dataavailable', (e) => {
+        if(e.data && e.data.size > 0) audioChunks.push(e.data);
+      });
+
+      mediaRecorder.addEventListener('stop', async () => {
+        stream.getTracks().forEach(track => track.stop());
+        const usedType = mediaRecorder.mimeType || mimeType || 'audio/webm';
+        const ext = extensionFor(usedType);
+        const cleanType = bareMimeType(usedType);
+        const blob = new Blob(audioChunks, { type: cleanType });
+        const file = new File([blob], `recording.${ext}`, { type: cleanType });
+        await handleRecording(file);
+      });
+
+      mediaRecorder.start();
+      isRecording = true;
+      setPttVisual('recording');
+      setVoiceStatus('Listening…');
+    }catch(err){
+      console.error('Mic access failed', err);
+      setVoiceStatus('Couldn\u2019t access the microphone.', 'err');
+    }
+  }
+
+  function stopRecording(){
+    if(mediaRecorder && isRecording) mediaRecorder.stop();
+    isRecording = false;
+    setPttVisual(isBusy ? 'busy' : 'idle');
+  }
+
+  async function handleRecording(file){
+    if(!file || file.size < 800){
+      setVoiceStatus('Too short — hold a beat longer.', 'err');
+      setPttVisual('idle');
+      return;
+    }
+    isBusy = true;
+    setPttVisual('busy');
+    setVoiceStatus('Transcribing…');
+    try{
+      const result = await puter.ai.speech2txt(file, { model: 'whisper-1' });
+      const text = String((result && (result.text ?? result)) || '').trim();
+
+      if(!text){
+        setVoiceStatus('Didn\u2019t catch that — try again.', 'err');
+      } else {
+        setVoiceStatus('Thinking…');
+        await routeCommand(text);
+      }
+    }catch(err){
+      console.error('Transcription failed', err);
+      setVoiceStatus('Transcription failed. Try again.', 'err');
+    }finally{
+      isBusy = false;
+      setPttVisual('idle');
+      setTimeout(() => setVoiceStatus(''), 5000);
+    }
+  }
+
+  // press-and-hold via pointer events (mouse + touch + pen)
+  pttRing.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    startRecording();
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(evt => {
+    pttRing.addEventListener(evt, () => { if(isRecording) stopRecording(); });
+  });
+  // keyboard activation when the ring itself is focused (Enter/Space)
+  pttRing.addEventListener('keydown', (e) => {
+    if((e.key === 'Enter' || e.key === ' ') && !e.repeat){ e.preventDefault(); startRecording(); }
+  });
+  pttRing.addEventListener('keyup', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); stopRecording(); }
+  });
+
+  // global spacebar push-to-talk, ignored while typing
+  function isTypingTarget(el){
+    if(!el) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable;
+  }
+  document.addEventListener('keydown', (e) => {
+    if(e.code === 'Space' && !e.repeat && !isTypingTarget(e.target)){
+      e.preventDefault();
+      startRecording();
+    }
+  });
+  document.addEventListener('keyup', (e) => {
+    if(e.code === 'Space' && !isTypingTarget(e.target)){
+      e.preventDefault();
+      if(isRecording) stopRecording();
+    }
+  });
+  window.addEventListener('blur', () => { if(isRecording) stopRecording(); });
+
+  // ---------- auth ----------
+  async function enterApp(){
+    gate.classList.add('hidden');
+    app.classList.remove('hidden');
+    whoBlock.classList.remove('hidden');
+    settingsBtn.classList.remove('hidden');
+    try{
+      const user = await puter.auth.getUser();
+      whoami.textContent = user && user.username ? user.username : 'you';
+    }catch(_){ whoami.textContent = 'you'; }
+    await loadItems();
+    await loadCustomLinks();
+    loadUsage();
+  }
+
+  function showGate(){
+    app.classList.add('hidden');
+    whoBlock.classList.add('hidden');
+    settingsBtn.classList.add('hidden');
+    closeSettings();
+    gate.classList.remove('hidden');
+  }
+
+  signInBtn.addEventListener('click', async () => {
+    signInBtn.disabled = true;
+    signInBtn.textContent = 'Signing in…';
+    try{ await puter.auth.signIn(); await enterApp(); }
+    catch(err){ console.error('Sign-in failed or was cancelled', err); }
+    finally{ signInBtn.disabled = false; signInBtn.textContent = 'Sign In With Puter'; }
+  });
+
+  signOutBtn.addEventListener('click', () => {
+    puter.auth.signOut();
+    items = [];
+    customLinks = [];
+    showGate();
+  });
+
+  (async function init(){
+    try{
+      if(puter.auth.isSignedIn()) await enterApp();
+      else showGate();
+    }catch(err){
+      console.error('Init error', err);
+      showGate();
+    }
+  })();
+})();
+</script>
 </body>
 </html>
