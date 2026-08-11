@@ -287,6 +287,32 @@
   .voice-status{
     font-size:12px; min-height:18px; margin-top:12px; color:var(--ink-faint);
   }
+
+  form.cmd-line{
+    display:flex; gap:8px; margin-top:14px;
+  }
+  form.cmd-line input[type=text]{
+    flex:1;
+    font-family:'Space Mono', monospace;
+    font-size:12.5px;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--ink);
+    padding:8px 2px;
+    color:var(--ink);
+    min-width:0;
+  }
+  form.cmd-line input[type=text]:focus{ outline:none; border-bottom:1px solid var(--mustard); }
+  form.cmd-line input[type=text]::placeholder{ color:#a39d8c; }
+  form.cmd-line input[type=text]:disabled{ opacity:.55; }
+  form.cmd-line button{
+    font-family:'Space Mono', monospace;
+    font-weight:700; font-size:11px; letter-spacing:.08em;
+    background:var(--ink); color:var(--paper);
+    border:none; padding:0 14px; cursor:pointer; white-space:nowrap;
+  }
+  form.cmd-line button:active{ transform:scale(.97); }
+  form.cmd-line button:disabled{ opacity:.55; cursor:default; }
   .voice-status.err{ color:var(--stamp-red); }
   .voice-status.ok{ color:var(--stamp-green); }
   .voice-status a.vstatus-link{
@@ -304,6 +330,9 @@
     display:flex; justify-content:space-between; gap:10px; align-items:baseline;
   }
   .voice-log li:last-child{ border-bottom:none; }
+  .voice-log li.voice-log-empty{
+    justify-content:center; color:var(--ink-faint); font-size:11px; padding:9px 0;
+  }
   .voice-log .vtext{ color:var(--ink); flex:1; }
   .voice-log .vtag{
     flex:none; font-size:9.5px; letter-spacing:.05em; text-transform:uppercase;
@@ -471,7 +500,7 @@
         <div>
           <div class="card voice">
             <h2>Voice Control</h2>
-            <div class="sub">say a task, or "open &lt;site&gt;" — AI-matched</div>
+            <div class="sub">say it, or type it — "add milk" / "open &lt;site&gt;"</div>
 
             <div class="ptt-wrap">
               <div class="ptt-ring" id="pttRing" role="button" tabindex="0" aria-label="Hold to talk">
@@ -480,6 +509,11 @@
               <div class="ptt-label" id="pttLabel">Hold to talk</div>
               <div class="ptt-hint">Hold the button, or hold <kbd>Space</kbd></div>
             </div>
+
+            <form class="cmd-line" id="cmdForm">
+              <input type="text" id="cmdInput" placeholder="…or type a command" autocomplete="off">
+              <button type="submit" id="cmdSubmit">RUN</button>
+            </form>
 
             <div class="voice-status" id="voiceStatus"></div>
 
@@ -573,6 +607,9 @@
   const pttLabel    = document.getElementById('pttLabel');
   const voiceStatus = document.getElementById('voiceStatus');
   const voiceLog    = document.getElementById('voiceLog');
+  const cmdForm     = document.getElementById('cmdForm');
+  const cmdInput    = document.getElementById('cmdInput');
+  const cmdSubmit   = document.getElementById('cmdSubmit');
   const linkForm     = document.getElementById('linkForm');
   const linkPhrase   = document.getElementById('linkPhrase');
   const linkUrl      = document.getElementById('linkUrl');
@@ -588,7 +625,10 @@
 
   let items = [];
   let customLinks = [];
+  let voiceLogEntries = [];
   const CUSTOM_KEY = 'custom-links-v1';
+  const VOICE_LOG_KEY = 'voice-log-v1';
+  const VOICE_LOG_LIMIT = 10;
 
   // ---------- clock ----------
   function tickClock(){
@@ -1072,28 +1112,59 @@
     }
   }
 
-  function logVoiceEntry(text, tag, url){
-    const li = document.createElement('li');
-    const span = document.createElement('span');
-    span.className = 'vtext';
-    span.textContent = '“' + text + '”';
-    li.appendChild(span);
-
-    if(url){
-      const a = document.createElement('a');
-      a.className = 'vlink';
-      a.href = url; a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = 'open ↗';
-      li.appendChild(a);
-    } else {
-      const t = document.createElement('span');
-      t.className = 'vtag';
-      t.textContent = tag;
-      li.appendChild(t);
+  function renderVoiceLog(){
+    voiceLog.innerHTML = '';
+    if(voiceLogEntries.length === 0){
+      const empty = document.createElement('li');
+      empty.className = 'voice-log-empty';
+      empty.textContent = 'No actions yet.';
+      voiceLog.appendChild(empty);
+      return;
     }
+    voiceLogEntries.forEach(entry => {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.className = 'vtext';
+      span.textContent = '“' + entry.text + '”';
+      li.appendChild(span);
 
-    voiceLog.prepend(li);
-    while(voiceLog.children.length > 5) voiceLog.removeChild(voiceLog.lastChild);
+      if(entry.url){
+        const a = document.createElement('a');
+        a.className = 'vlink';
+        a.href = entry.url; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'open ↗';
+        li.appendChild(a);
+      } else {
+        const t = document.createElement('span');
+        t.className = 'vtag';
+        t.textContent = entry.tag;
+        li.appendChild(t);
+      }
+
+      voiceLog.appendChild(li);
+    });
+  }
+
+  async function saveVoiceLog(){
+    try{ await puter.kv.set(VOICE_LOG_KEY, voiceLogEntries); }
+    catch(err){ console.error('Failed to save voice log', err); }
+  }
+
+  async function loadVoiceLog(){
+    try{
+      const stored = await puter.kv.get(VOICE_LOG_KEY);
+      voiceLogEntries = Array.isArray(stored) ? stored.slice(0, VOICE_LOG_LIMIT) : [];
+    }catch(err){
+      voiceLogEntries = [];
+    }
+    renderVoiceLog();
+  }
+
+  function logVoiceEntry(text, tag, url){
+    voiceLogEntries.unshift({ text, tag, url: url || null, ts: Date.now() });
+    voiceLogEntries = voiceLogEntries.slice(0, VOICE_LOG_LIMIT);
+    renderVoiceLog();
+    saveVoiceLog();
   }
 
   function setVoiceStatus(msg, kind, link){
@@ -1219,6 +1290,33 @@
     }
   }
 
+  async function handleTypedCommand(text){
+    text = text.trim();
+    if(!text || isBusy) return;
+    isBusy = true;
+    cmdInput.disabled = true;
+    cmdSubmit.disabled = true;
+    setVoiceStatus('Thinking…');
+    try{
+      await routeCommand(text);
+    }catch(err){
+      console.error('Command routing failed', err);
+      setVoiceStatus('Something went wrong. Try again.', 'err');
+    }finally{
+      isBusy = false;
+      cmdInput.disabled = false;
+      cmdSubmit.disabled = false;
+      cmdInput.value = '';
+      cmdInput.focus();
+      setTimeout(() => setVoiceStatus(''), 5000);
+    }
+  }
+
+  cmdForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    handleTypedCommand(cmdInput.value);
+  });
+
   // press-and-hold via pointer events (mouse + touch + pen)
   pttRing.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -1267,6 +1365,7 @@
     }catch(_){ whoami.textContent = 'you'; }
     await loadItems();
     await loadCustomLinks();
+    await loadVoiceLog();
     loadUsage();
   }
 
@@ -1290,6 +1389,8 @@
     puter.auth.signOut();
     items = [];
     customLinks = [];
+    voiceLogEntries = [];
+    renderVoiceLog();
     showGate();
   });
 
