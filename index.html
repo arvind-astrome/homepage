@@ -71,9 +71,9 @@
   ul.notes{ list-style:none; margin:0; padding:0; max-height:62vh; overflow-y:auto; }
   ul.notes li{
     display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line);
-    font-size:13.5px; line-height:1.55; animation:dropIn .25s ease;
+    font-size:13.5px; line-height:1.55;
   }
-  ul.notes li.fresh{ background:linear-gradient(90deg, rgba(245,185,66,.14), transparent 70%); }
+  ul.notes li.fresh{ background:linear-gradient(90deg, rgba(245,185,66,.14), transparent 70%); animation:dropIn .25s ease; }
   .dot{ flex:none; width:7px; height:7px; margin-top:8px; border-radius:50%; background:currentColor; }
   .noteBody{ flex:1; min-width:0; white-space:pre-wrap; word-break:break-word; color:var(--text); }
   .noteTime{ flex:none; font-size:11px; color:var(--text-faint); white-space:nowrap; padding-top:2px; }
@@ -173,6 +173,7 @@
   let config = readConfig();
   let notes = [];
   let loadedOnce = false;
+  let lastSignature = ''; // ids of the last rendered notes; skip re-render when unchanged
   const freshIds = new Set();
 
   function readConfig(){
@@ -238,11 +239,15 @@
   function renderCard(card){
     const latest = card.latest;
     const section = el('section', 'session ' + latest.level);
+    section.dataset.key = card.key;
     section.appendChild(el('h3', 'sessionName', latest.session));
 
     const meta = el('div', 'sessionMeta');
     meta.appendChild(el('span', 'statusPill lvl-' + latest.level, LEVEL_LABEL[latest.level]));
-    meta.append(`${card.list.length} note${card.list.length === 1 ? '' : 's'} · ${timeAgo(latest.ts)}`);
+    meta.append(`${card.list.length} note${card.list.length === 1 ? '' : 's'} · `);
+    const age = el('span', 'age');
+    age.dataset.ts = latest.ts; // text filled in by refreshTimes()
+    meta.appendChild(age);
     section.appendChild(meta);
 
     const where = [latest.host, latest.branch].filter(Boolean).join(' · ');
@@ -268,7 +273,10 @@
     const ul = el('ul', 'notes');
     card.list.forEach(n => {
       const li = el('li', freshIds.has(n.id) ? 'fresh' : '');
-      li.append(el('span', 'dot lvl-' + n.level), el('div', 'noteBody', n.text), el('span', 'noteTime', timeAgo(n.ts)));
+      li.dataset.id = n.id;
+      const when = el('span', 'noteTime');
+      when.dataset.ts = n.ts;
+      li.append(el('span', 'dot lvl-' + n.level), el('div', 'noteBody', n.text), when);
       li.title = new Date(n.ts).toLocaleString();
       ul.appendChild(li);
     });
@@ -284,7 +292,18 @@
     return section;
   }
 
+  // Update the "5m ago" labels in place, without rebuilding anything.
+  function refreshTimes(){
+    board.querySelectorAll('[data-ts]').forEach(node => {
+      const text = timeAgo(Number(node.dataset.ts));
+      if(node.textContent !== text) node.textContent = text;
+    });
+  }
+
   function render(){
+    // Remember each card's scroll position, because the rebuild resets it.
+    const scrollTops = new Map([...board.querySelectorAll('.session')]
+      .map(card => [card.dataset.key, card.querySelector('.notes').scrollTop]));
     const cards = buildCards();
     const sections = buildSections(cards);
     board.textContent = '';
@@ -324,6 +343,12 @@
       group.appendChild(grid);
       board.appendChild(group);
     });
+
+    board.querySelectorAll('.session').forEach(card => {
+      const top = scrollTops.get(card.dataset.key);
+      if(top) card.querySelector('.notes').scrollTop = top;
+    });
+    refreshTimes();
   }
 
   function api(path, options){
@@ -343,12 +368,21 @@
       if(!response.ok) throw new Error('HTTP ' + response.status);
       const next = await response.json();
 
+      // Nothing new: leave the page exactly as it is (this is what stops the flicker).
+      const signature = next.map(n => n.id).join(',');
+      if(loadedOnce && signature === lastSignature){ setLive('live', 'on'); return; }
+      lastSignature = signature;
+
       const known = new Set(notes.map(n => n.id));
       if(loadedOnce){
         next.forEach(n => {
           if(known.has(n.id)) return;
           freshIds.add(n.id);
-          setTimeout(() => { freshIds.delete(n.id); render(); }, FRESH_MS);
+          setTimeout(() => {
+            freshIds.delete(n.id);
+            const li = board.querySelector(`li[data-id="${CSS.escape(n.id)}"]`);
+            if(li) li.classList.remove('fresh');
+          }, FRESH_MS);
         });
       }
       notes = next;
@@ -395,14 +429,14 @@
     localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
     settingsMsg.textContent = '';
     settingsPanel.hidden = true;
-    notes = []; loadedOnce = false;
+    notes = []; loadedOnce = false; lastSignature = '';
     render();
     poll();
   });
 
   setInterval(() => { if(!document.hidden) poll(); }, POLL_MS);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) poll(); });
-  setInterval(render, 30000); // keep "5m ago" labels current
+  setInterval(refreshTimes, 30000); // keep "5m ago" labels current
 
   if(!config.url || !config.secret){ setLive('not set up', 'off'); openSettings(); }
   render();
