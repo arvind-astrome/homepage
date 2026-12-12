@@ -119,8 +119,9 @@
     font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:11.5px;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left;
   }
-  .claudeLink{ color:var(--blue); text-decoration:none; font-weight:600; }
-  .claudeLink:hover{ text-decoration:underline; }
+  .claudeLink{ color:var(--blue); text-decoration:underline; text-underline-offset:3px; font-weight:600; }
+  .claudeLink:hover{ color:#93c5fd; }
+  .noLink{ font-size:11.5px; font-style:italic; opacity:.8; }
   .settings code{ background:#0b0d12; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
   @media (prefers-reduced-motion: reduce){ *{ animation:none !important; } }
 </style>
@@ -266,6 +267,10 @@
         link.rel = 'noopener noreferrer';
         link.title = latest.claudeSession;
         info.appendChild(link);
+      } else {
+        const hint = el('div', 'noLink', 'no Claude link: sent without a session id');
+        hint.title = 'Run message-user with --claude-session session_01… to get an "open in Claude" link here.';
+        info.appendChild(hint);
       }
       section.appendChild(info);
     }
