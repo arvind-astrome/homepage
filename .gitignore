@@ -1,0 +1,5 @@
+Notes.json
+Notes.json.tmp
+SECRET.env
+*.env
+*.swp
