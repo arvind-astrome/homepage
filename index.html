@@ -107,6 +107,21 @@
     padding:9px 18px; font-weight:600; font-size:13px;
   }
   .settings p{ margin:10px 0 0; font-size:11.5px; color:var(--text-faint); }
+  .board{ display:block; }
+  .cards{ display:grid; gap:18px; align-items:start; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); }
+  .taskGroup{ margin-bottom:34px; }
+  .taskHead{ display:flex; align-items:baseline; gap:14px; margin:0 2px 14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .taskTitle{ font-size:18px; font-weight:700; margin:0; letter-spacing:-.005em; }
+  .taskMeta{ font-size:12.5px; color:var(--text-faint); }
+  h3.sessionName{ font-size:16px; font-weight:650; margin:0; word-break:break-word; }
+  .cardInfo{ font-size:12px; color:var(--text-faint); line-height:1.6; margin:-2px 0 12px; }
+  .cardInfo .cwd{
+    font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:11.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left;
+  }
+  .claudeLink{ color:var(--blue); text-decoration:none; font-weight:600; }
+  .claudeLink:hover{ text-decoration:underline; }
+  .settings code{ background:#0b0d12; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
   @media (prefers-reduced-motion: reduce){ *{ animation:none !important; } }
 </style>
 </head>
@@ -127,16 +142,18 @@
     <form id="settingsForm" autocomplete="off">
       <label>Worker URL <input type="text" id="apiUrl" placeholder="https://notes-board.puter.work"></label>
       <label>Secret <input type="password" id="apiSecret" placeholder="the secret you deployed with"></label>
+      <label>Claude link <input type="text" id="claudeLink" placeholder="https://claude.ai/code/{id}"></label>
       <button type="submit">Save</button>
       <span id="settingsMsg"></span>
     </form>
-    <p>Stored only in this browser. Never put the secret in the repo.</p>
+    <p>Stored only in this browser. Never put the secret in the repo. “Claude link” is where a session's “open in Claude” goes; <code>{id}</code> is replaced by the session id.</p>
   </section>
   <div class="board" id="board"></div>
 
 <script>
 (function(){
-  const CONFIG_KEY = 'notesBoardConfig'; // {url, secret}, kept only in this browser
+  const CONFIG_KEY = 'notesBoardConfig'; // {url, secret, claudeLink}, kept only in this browser
+  const DEFAULT_CLAUDE_LINK = 'https://claude.ai/code/{id}';
   const POLL_MS = 8000;
   const FRESH_MS = 8000;
   const LEVEL_LABEL = { ask:'needs you', error:'error', done:'done', info:'info' };
@@ -150,6 +167,7 @@
   const settingsForm = document.getElementById('settingsForm');
   const urlInput = document.getElementById('apiUrl');
   const secretInput = document.getElementById('apiSecret');
+  const linkInput = document.getElementById('claudeLink');
   const settingsMsg = document.getElementById('settingsMsg');
 
   let config = readConfig();
@@ -158,8 +176,8 @@
   const freshIds = new Set();
 
   function readConfig(){
-    try{ return JSON.parse(localStorage.getItem(CONFIG_KEY)) || { url:'', secret:'' }; }
-    catch(_){ return { url:'', secret:'' }; }
+    try{ return Object.assign({ url:'', secret:'', claudeLink:'' }, JSON.parse(localStorage.getItem(CONFIG_KEY))); }
+    catch(_){ return { url:'', secret:'', claudeLink:'' }; }
   }
 
   function setLive(text, cls){ liveState.textContent = text; liveState.className = 'live ' + cls; }
@@ -181,74 +199,130 @@
     return node;
   }
 
-  function groupBySession(){
+  // Link to a Claude session. The template must be https and contain {id}.
+  function claudeUrl(id){
+    const valid = /^https:\/\/\S*\{id\}\S*$/.test(config.claudeLink || '');
+    const template = valid ? config.claudeLink : DEFAULT_CLAUDE_LINK;
+    return template.split('{id}').join(encodeURIComponent(id));
+  }
+
+  const needsYou = (card) => card.latest.level === 'ask' || card.latest.level === 'error';
+
+  // One card per Claude session if known, else per session name.
+  function buildCards(){
     const map = new Map();
     notes.forEach(n => {
-      if(!map.has(n.session)) map.set(n.session, []);
-      map.get(n.session).push(n);
+      const key = n.claudeSession || n.session;
+      if(!map.has(key)) map.set(key, []);
+      map.get(key).push(n);
     });
-    const groups = [...map.entries()].map(([name, list]) => {
-      list.sort((a, b) => b.ts - a.ts);
-      return { name, list, latest: list[0] };
+    return [...map.entries()].map(([key, list]) => {
+      list.sort((a, b) => b.ts - a.ts); // newest first
+      return { key, list, latest: list[0] };
+    }).sort((a, b) => b.latest.ts - a.latest.ts);
+  }
+
+  // Sections by OP task (latest note's task wins); sessions without one go last.
+  function buildSections(cards){
+    const map = new Map();
+    cards.forEach(card => {
+      const task = card.latest.opTask || '';
+      if(!map.has(task)) map.set(task, []);
+      map.get(task).push(card);
     });
-    groups.sort((a, b) => b.latest.ts - a.latest.ts);
-    return groups;
+    return [...map.entries()].map(([task, list]) => ({
+      task, cards: list, latestTs: Math.max(...list.map(c => c.latest.ts)),
+    })).sort((a, b) => (a.task === '' ? 1 : 0) - (b.task === '' ? 1 : 0) || b.latestTs - a.latestTs);
+  }
+
+  function renderCard(card){
+    const latest = card.latest;
+    const section = el('section', 'session ' + latest.level);
+    section.appendChild(el('h3', 'sessionName', latest.session));
+
+    const meta = el('div', 'sessionMeta');
+    meta.appendChild(el('span', 'statusPill lvl-' + latest.level, LEVEL_LABEL[latest.level]));
+    meta.append(`${card.list.length} note${card.list.length === 1 ? '' : 's'} · ${timeAgo(latest.ts)}`);
+    section.appendChild(meta);
+
+    const where = [latest.host, latest.branch].filter(Boolean).join(' · ');
+    if(where || latest.cwd || latest.claudeSession){
+      const info = el('div', 'cardInfo');
+      if(where) info.appendChild(el('div', '', where));
+      if(latest.cwd){
+        const cwd = el('div', 'cwd', latest.cwd);
+        cwd.title = latest.cwd;
+        info.appendChild(cwd);
+      }
+      if(latest.claudeSession){
+        const link = el('a', 'claudeLink', 'open in Claude ↗');
+        link.href = claudeUrl(latest.claudeSession);
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.title = latest.claudeSession;
+        info.appendChild(link);
+      }
+      section.appendChild(info);
+    }
+
+    const ul = el('ul', 'notes');
+    card.list.forEach(n => {
+      const li = el('li', freshIds.has(n.id) ? 'fresh' : '');
+      li.append(el('span', 'dot lvl-' + n.level), el('div', 'noteBody', n.text), el('span', 'noteTime', timeAgo(n.ts)));
+      li.title = new Date(n.ts).toLocaleString();
+      ul.appendChild(li);
+    });
+    section.appendChild(ul);
+
+    const foot = el('div', 'sessionFoot');
+    const clear = el('button', 'linkBtn', 'clear session');
+    clear.addEventListener('click', () => {
+      if(confirm(`Clear all notes for “${latest.session}”?`)) clearNotes(card.key);
+    });
+    foot.appendChild(clear);
+    section.appendChild(foot);
+    return section;
   }
 
   function render(){
-    const groups = groupBySession();
+    const cards = buildCards();
+    const sections = buildSections(cards);
     board.textContent = '';
 
-    // A session "needs you" while its most recent note is a question or error.
-    const waiting = groups.filter(g => g.latest.level === 'ask' || g.latest.level === 'error').length;
+    const waiting = cards.filter(needsYou).length;
     summaryText.textContent = '';
     summaryText.append(
-      el('strong', '', String(groups.length)), ` session${groups.length === 1 ? '' : 's'} · `,
+      el('strong', '', String(cards.length)), ` session${cards.length === 1 ? '' : 's'} · `,
       el('strong', '', String(waiting)), ' need you'
     );
     document.title = (waiting ? `(${waiting}) ` : '') + 'Sessions';
-    clearAllBtn.hidden = groups.length === 0;
+    clearAllBtn.hidden = cards.length === 0;
 
     if(!config.url || !config.secret){
       board.appendChild(el('div', 'empty', 'Open settings and enter your worker URL and secret to start.'));
       return;
     }
-    if(groups.length === 0){
+    if(cards.length === 0){
       const empty = el('div', 'empty');
-      empty.append(loadedOnce ? 'No notes yet. From any session run ' : 'Loading…',
-        ...(loadedOnce ? [el('code', '', 'Note.sh "starting the auth refactor"')] : []));
+      if(loadedOnce) empty.append('No notes yet. From any session run ', el('code', '', 'message-user "starting the auth refactor"'));
+      else empty.append('Loading…');
       board.appendChild(empty);
       return;
     }
 
-    groups.forEach(g => {
-      const card = el('section', 'session ' + g.latest.level);
-      const head = el('div', 'sessionHead');
-      head.appendChild(el('h2', 'sessionName', g.name));
-      card.appendChild(head);
+    sections.forEach(sec => {
+      const group = el('div', 'taskGroup');
+      const head = el('div', 'taskHead');
+      head.appendChild(el('h2', 'taskTitle', sec.task ? 'OP #' + sec.task : 'No task'));
+      const waitingHere = sec.cards.filter(needsYou).length;
+      head.appendChild(el('span', 'taskMeta',
+        `${sec.cards.length} session${sec.cards.length === 1 ? '' : 's'}` + (waitingHere ? ` · ${waitingHere} need you` : '')));
+      group.appendChild(head);
 
-      const meta = el('div', 'sessionMeta');
-      meta.appendChild(el('span', 'statusPill lvl-' + g.latest.level, LEVEL_LABEL[g.latest.level]));
-      meta.append(`${g.list.length} note${g.list.length === 1 ? '' : 's'} · ${timeAgo(g.latest.ts)}`);
-      card.appendChild(meta);
-
-      const ul = el('ul', 'notes');
-      g.list.forEach(n => {
-        const li = el('li', freshIds.has(n.id) ? 'fresh' : '');
-        li.append(el('span', 'dot lvl-' + n.level), el('div', 'noteBody', n.text), el('span', 'noteTime', timeAgo(n.ts)));
-        li.title = new Date(n.ts).toLocaleString();
-        ul.appendChild(li);
-      });
-      card.appendChild(ul);
-
-      const foot = el('div', 'sessionFoot');
-      const clear = el('button', 'linkBtn', 'clear session');
-      clear.addEventListener('click', () => {
-        if(confirm(`Clear all notes for “${g.name}”?`)) clearNotes(g.name);
-      });
-      foot.appendChild(clear);
-      card.appendChild(foot);
-      board.appendChild(card);
+      const grid = el('div', 'cards');
+      sec.cards.forEach(card => grid.appendChild(renderCard(card)));
+      group.appendChild(grid);
+      board.appendChild(group);
     });
   }
 
@@ -287,8 +361,8 @@
     }
   }
 
-  async function clearNotes(session){
-    const query = session ? '?session=' + encodeURIComponent(session) : '';
+  async function clearNotes(cardKey){
+    const query = cardKey ? '?session=' + encodeURIComponent(cardKey) : '';
     try{ await api('/notes' + query, { method:'DELETE' }); }
     catch(err){ console.error('clear failed', err); }
     poll();
@@ -302,6 +376,7 @@
   function openSettings(){
     urlInput.value = config.url;
     secretInput.value = config.secret;
+    linkInput.value = config.claudeLink || DEFAULT_CLAUDE_LINK;
     settingsPanel.hidden = false;
   }
   settingsBtn.addEventListener('click', () => {
@@ -311,9 +386,14 @@
     e.preventDefault();
     let url = urlInput.value.trim().replace(/\/+$/, '');
     if(url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
-    config = { url, secret: secretInput.value.trim() };
+    const link = linkInput.value.trim();
+    if(link && !/^https:\/\/\S*\{id\}\S*$/.test(link)){
+      settingsMsg.textContent = 'Claude link must start with https:// and contain {id}.';
+      return;
+    }
+    config = { url, secret: secretInput.value.trim(), claudeLink: link === DEFAULT_CLAUDE_LINK ? '' : link };
     localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
-    settingsMsg.textContent = 'Saved.';
+    settingsMsg.textContent = '';
     settingsPanel.hidden = true;
     notes = []; loadedOnce = false;
     render();

@@ -3,3 +3,4 @@ Notes.json.tmp
 SECRET.env
 *.env
 *.swp
+Dist/

@@ -15,10 +15,12 @@ Claude session ──▶ MessageUser.sh ──┬─▶ Note.sh ──▶ Puter 
 Browser (static page on GitHub Pages) ──────── polls every 8s ───────────────┘
 ```
 
-- **Page** (`index.html`): static, no build step. Groups notes by session, sorts
-  sessions by latest activity, and highlights a session whose latest note is a
-  question (`ask`) or failure (`error`). The tab title shows how many need me.
-  Dark theme; colours are CSS variables at the top of the file.
+- **Page** (`index.html`): static, no build step. One **section per OP task**
+  (sessions with no task go under "No task"), and inside it one **card per Claude
+  session**. A card shows its notes (newest first), the host, git branch and working
+  directory, and an **open in Claude** link. A card is highlighted when its latest
+  note is a question (`ask`) or failure (`error`), and the tab title shows how many
+  need me. Dark theme; colours are CSS variables at the top of the file.
 - **Backend** (`Worker.js`): a Puter Worker, free under the Puter allowance, with a
   public URL. One KV entry per note, so simultaneous posts can't overwrite each
   other. Every request needs the secret. CORS is answered by the worker so the page
@@ -42,8 +44,11 @@ Browser (static page on GitHub Pages) ──────── polls every 8s �
 | `index.html` | the page |
 | `Worker.js` | the Puter Worker (`POST/GET/DELETE /notes`). Holds a placeholder instead of the secret |
 | `Deploy.sh` | deploys `Worker.js` with the secret filled in |
-| `Note.sh` | posts a note to the board: `Note.sh [-l level] [-s session] "message"` |
-| `MessageUser.sh` | copy of my `message-user` command: board note + phone notification |
+| `MessageUserBody.sh` | **the one implementation** of the `message-user` command (board + phone) |
+| `MessageUser.sh` | thin wrapper: loads `SECRET.env`, runs the body. For use inside the repo |
+| `Note.sh` | thin wrapper: same as `MessageUser.sh --no-phone` (board only) |
+| `Build.sh` | builds `Dist/MessageUser`: the body plus your secrets in one self-contained file |
+| `Dist/` | build output. **Contains real secrets: gitignored, never commit or share** |
 | `ClaudeInstructions.md` | snippet to paste into `CLAUDE.md` so sessions know when to post |
 | `.github/workflows/Pages.yml` | publishes `index.html` to GitHub Pages on every push to `main` |
 | `SECRET.env` | my secrets. **Gitignored, never commit** (see below) |
@@ -70,33 +75,81 @@ export MACRODROID_WEBHOOK_URL=...       # phone webhook (the URL itself is a sec
    Actions* (one-time). After that every push to `main` redeploys it.
 4. **Open the page**, click *settings*, enter the worker URL and the secret. They are
    stored only in that browser's `localStorage`.
-5. **Sessions**: call `MessageUser.sh` (phone + board) or `Note.sh` (board only).
-   Session name defaults to `$NOTE_SESSION`, else the git repo name; `-s` overrides it.
+5. **Sessions**: use `message-user` (see below; install the single-file build).
+6. **Claude link** (optional): the page builds "open in Claude" from the template in
+   *settings*, default `https://claude.ai/code/{id}`, where `{id}` is the session id.
+   Session ids look like `session_01...` and are used as given. I haven't verified
+   that the link opens for every kind of session, so change the template there if
+   yours live elsewhere (it must start with `https://`). Sessions must pass the real
+   session id, not the UUID in their scratchpad directory path.
 
-### `MessageUser.sh`
+## The `message-user` command
 
 ```
-MessageUser.sh [-l info|done|ask|error] [-s sessionName] "message"
+message-user [options] "message"
 ```
 
-It reads `SECRET.env` next to the script (values already set in the environment win).
-It posts to the board first, best-effort, then to the phone. The phone request also
-carries a `level` parameter, so the MacroDroid macro can ring only for `ask`/`error`.
-Whether and how the phone rings is configured in the macro on the phone, not here.
+Run `message-user --help` for the full reference.
 
-My original `~/.local/bin/message-user` is untouched and still works. To make
-sessions use the new one, point the command at this copy, e.g.
-`ln -sf /home/arvind/Codes/homepage/MessageUser.sh ~/.local/bin/message-user`.
+| option | meaning | default |
+|--------|---------|---------|
+| `-t, --op-task N` | OpenProject task number (`1234`, `OP-1234` or `#1234`). The page groups sessions into one section per task | none |
+| `-l, --level L` (alias `--seriousness`) | `info` progress, `done` finished, `ask` blocked and needs me, `error` failed | `info` (env `NOTE_LEVEL`) |
+| `-c, --claude-session ID` | Claude session id: own card on the page plus an "open in Claude" link | env `CLAUDE_SESSION_ID`, else none |
+| `-s, --session NAME` | card title | env `NOTE_SESSION`, else the git repo name |
+| `-H, --host NAME` | machine name | `hostname` |
+| `-b, --branch NAME` | git branch | current branch of `--cwd` (short commit id if detached; empty outside git) |
+| `-d, --cwd PATH` | working directory (recorded as given; need not exist locally) | current directory |
+| `--no-phone` | board only | off |
+| `--dry-run` | print what would be sent, send nothing | off |
+| `-h, --help` | show help | |
+
+Options also accept the `--option=value` form. Exit status: `0` sent, `1` phone
+notification failed, `2` bad usage. A failed board post only prints a warning.
+
+```
+message-user "Starting the auth refactor"
+message-user -t 1234 -l done "Migration finished, tests green"
+message-user --op-task OP-1234 --level ask --claude-session session_01AbC \
+             "Drop the legacy token endpoint?"
+message-user --dry-run -t 1234 "preview the payload"
+```
+
+How the page uses it: the **op task** decides the section; the **Claude session id**
+(or, without one, the session name) decides the card, so two Claude sessions in the
+same repo get separate cards; **level** sets the card colour and the "need you" count.
+It posts to the board first, then to the phone. The phone request also carries `level`,
+so the MacroDroid macro can ring only for `ask`/`error`; how the phone rings is
+configured in the macro on the phone, not here.
+
+### Single-file build (easiest to deploy)
+
+```
+./Build.sh
+cp Dist/MessageUser ~/.local/bin/message-user
+```
+
+`Dist/MessageUser` needs only `bash`, `curl` and `python3`. It carries the secrets as
+defaults (environment values still win), so it can be copied to any machine without the
+repo or `SECRET.env`. Rebuild after changing `SECRET.env` or `MessageUserBody.sh`.
+There is only one copy of the logic (`MessageUserBody.sh`); the wrappers and the build
+all use it.
+
+My original `~/.local/bin/message-user` is untouched and still works. Installing the
+build over it (the `cp` above) replaces it.
 
 ## API
 
 All routes need `Authorization: Bearer <secret>` (or `X-Note-Secret`).
 
-- `POST /notes` with JSON `{session, text (or message), level?}` returns 201
+- `POST /notes` with JSON `{session, text (or message), level?, opTask?, host?, branch?, cwd?, claudeSession?}`
+  returns 201. Fields are trimmed and length-limited; `opTask` must be digits and
+  `claudeSession` only `[A-Za-z0-9._-]`, otherwise they are stored empty.
 - `GET /notes` returns all notes, oldest first
-- `DELETE /notes?session=X` clears one session; without the parameter it clears everything
+- `DELETE /notes?session=X` clears one card (`X` is the `claudeSession` if the notes have
+  one, else the session name); without the parameter it clears everything
 
-Limits: 100 notes kept per session, 4000 characters per note, 60 per session name.
+Limits: 100 notes kept per card, 4000 characters per note, 60 per session name.
 
 ## Security
 
@@ -115,8 +168,10 @@ Limits: 100 notes kept per session, 4000 characters per note, 60 per session nam
 
 - Worker deployed and tested live with `curl`, `Note.sh` and `MessageUser.sh`: auth
   rejection, post, read, clear, and the CORS preflight all work.
-- **Not yet checked in a browser**: the page against the live worker, and the
-  settings flow.
+- The new fields (op task, host, branch, cwd, Claude session) were tested end to end:
+  CLI to live worker, then the page rendered against it in jsdom (sections, cards,
+  host/branch/cwd, Claude links). **Not yet looked at in a real browser**, and the
+  `claude.ai/code/{id}` link format is unverified (it is configurable in settings).
 - The page polls (about 8 s delay); a Puter Worker can't stream live updates.
 - A worker deployed with a user token runs in its own sandboxed KV, so these notes
   aren't visible to other Puter apps.

@@ -1,7 +1,9 @@
 // Puter Worker: the notes endpoint. Deploy with Deploy.sh (it fills in the secret).
-//   POST   /notes                {session, text|message, level?}   store a note
+//   POST   /notes   {session, text|message, level?, opTask?, host?, branch?, cwd?, claudeSession?}
+//                                                                  store a note
 //   GET    /notes                                                  all notes
-//   DELETE /notes?session=X      clear one session (no param = everything)
+//   DELETE /notes?session=X      clear one card: X is the claudeSession if notes have one,
+//                                otherwise the session name (no param = everything)
 // Every request needs:  Authorization: Bearer <secret>   (or X-Note-Secret)
 // CORS is handled explicitly below so a page on gitlab.io can call this.
 
@@ -11,6 +13,14 @@ const MAX_NOTES_PER_SESSION = 100;
 const MAX_TEXT_LENGTH = 4000;
 const MAX_SESSION_LENGTH = 60;
 const LEVELS = ['info', 'done', 'ask', 'error'];
+
+// Trim, cap the length, and blank anything that doesn't match the pattern.
+function cleanField(value, max, pattern) {
+  const text = String(value == null ? '' : value).trim().slice(0, max);
+  return pattern && !pattern.test(text) ? '' : text;
+}
+// A "card" on the page is one Claude session if known, else the session name.
+const cardKey = (note) => note.claudeSession || note.session;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -64,12 +74,20 @@ router.post('/notes', async ({ request }) => {
 
   const id = crypto.randomUUID();
   const ts = Date.now();
-  const note = { id, session, text, level: LEVELS.includes(data.level) ? data.level : 'info', ts };
+  const note = {
+    id, session, text, ts,
+    level: LEVELS.includes(data.level) ? data.level : 'info',
+    opTask: cleanField(data.opTask, 12, /^\d+$/),
+    host: cleanField(data.host, 100),
+    branch: cleanField(data.branch, 200),
+    cwd: cleanField(data.cwd, 500),
+    claudeSession: cleanField(data.claudeSession, 100, /^[\w.-]+$/),
+  };
   // Zero-padded timestamp in the key keeps entries in time order.
   await me.puter.kv.set(`${KEY_PREFIX}${String(ts).padStart(15, '0')}:${id}`, note);
 
-  // Drop the oldest notes of this session beyond the cap.
-  const mine = (await listNotes()).filter((n) => n.session === session);
+  // Drop the oldest notes of this card beyond the cap.
+  const mine = (await listNotes()).filter((n) => cardKey(n) === cardKey(note));
   for (const old of mine.slice(0, Math.max(0, mine.length - MAX_NOTES_PER_SESSION))) {
     await me.puter.kv.del(`${KEY_PREFIX}${String(old.ts).padStart(15, '0')}:${old.id}`);
   }
@@ -79,7 +97,7 @@ router.post('/notes', async ({ request }) => {
 router.delete('/notes', async ({ request }) => {
   if (!authorized(request)) return reply({ error: 'unauthorized' }, 401);
   const session = new URL(request.url).searchParams.get('session');
-  const doomed = (await listNotes()).filter((n) => !session || n.session === session);
+  const doomed = (await listNotes()).filter((n) => !session || cardKey(n) === session);
   for (const note of doomed) {
     await me.puter.kv.del(`${KEY_PREFIX}${String(note.ts).padStart(15, '0')}:${note.id}`);
   }
