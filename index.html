@@ -68,7 +68,7 @@
   .lvl-ask{ color:var(--amber); } .lvl-error{ color:var(--red); }
   .lvl-done{ color:var(--green); } .lvl-info{ color:var(--blue); }
 
-  ul.notes{ list-style:none; margin:0; padding:0; max-height:62vh; overflow-y:auto; }
+  ul.notes{ list-style:none; margin:0; padding:0; max-height:50vh; overflow-y:auto; }
   ul.notes li{
     display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line);
     font-size:13.5px; line-height:1.55;
@@ -164,6 +164,33 @@
   .credits.low{ color:var(--amber); border-color:var(--amber); }
   .credits:disabled{ opacity:.6; cursor:default; }
   mark{ background:rgba(245,185,66,.35); color:inherit; border-radius:3px; padding:0 1px; }
+  .sessionTable{ width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; font-size:13.5px; table-layout:fixed; }
+  .sessionTable th{ text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); font-weight:600; padding:10px 12px; border-bottom:1px solid var(--line); }
+  .sessionTable td{ padding:10px 12px; vertical-align:middle; border-top:1px solid var(--line); }
+  .sessionTable tbody:first-of-type td{ border-top:none; }
+  .sessionTable col.cStatus{ width:104px; } .sessionTable col.cSession{ width:19%; } .sessionTable col.cWhere{ width:17%; }
+  .sessionTable col.cCount{ width:64px; } .sessionTable col.cAge{ width:90px; }
+  tr.row{ cursor:pointer; }
+  tr.row:hover td{ background:var(--card-hover); }
+  tr.row td:first-child{ box-shadow:inset 3px 0 0 var(--text-faint); }
+  tr.row.ask td:first-child{ box-shadow:inset 3px 0 0 var(--amber); }
+  tr.row.error td:first-child{ box-shadow:inset 3px 0 0 var(--red); }
+  tr.row.done td:first-child{ box-shadow:inset 3px 0 0 var(--green); }
+  tr.row.info td:first-child{ box-shadow:inset 3px 0 0 var(--blue); }
+  .cellText{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .cellFaint{ color:var(--text-faint); font-size:12.5px; }
+  .cellNum, .cellAge{ color:var(--text-faint); font-size:12.5px; white-space:nowrap; }
+  .caret{ display:inline-block; width:12px; color:var(--text-faint); transition:transform .15s; }
+  tr.row.open .caret{ transform:rotate(90deg); }
+  tr.row.open .cellText.preview{ white-space:normal; }
+  tr.detail td{ background:#12161d; padding:6px 16px 10px 28px; }
+  tr.detail[hidden]{ display:none; }
+  .detailInfo{ font-size:12px; color:var(--text-faint); display:flex; gap:16px; flex-wrap:wrap; align-items:center; padding:6px 0; }
+  .detailInfo .cwd{ font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:11.5px; }
+  tr.detail .sessionFoot{ border-top:none; padding:4px 0 0; margin-left:auto; }
+  @media (max-width:760px){
+    .sessionTable col.cWhere, .sessionTable .colWhere, .sessionTable col.cCount, .sessionTable .colCount{ display:none; }
+  }
   @media (prefers-reduced-motion: reduce){ *{ animation:none !important; } }
 </style>
 </head>
@@ -267,6 +294,7 @@
   let loadedOnce = false;
   let lastSignature = ''; // ids of the last rendered notes; skip re-render when unchanged
   const freshIds = new Set();
+  const openKeys = new Set(); // rows the user has expanded
 
   function readConfig(){
     const empty = { url:'', secret:'', claudeLink:'', aiModel:'', aiEnabled:false };
@@ -382,49 +410,70 @@
   }
 
   // ---------- rendering ----------
-  function renderCard(card){
+  function renderSession(card){
     const full = card.full || card;     // status, host etc. always come from the real latest note
     const latest = full.latest;
+    const shown = card.list[0];         // newest note that matches the search (or the latest)
     const searching = searchTerms().length > 0;
-    const section = el('section', 'session ' + latest.level);
-    section.dataset.key = card.key;
-    const title = el('h3', 'sessionName');
-    addHighlighted(title, latest.session);
-    section.appendChild(title);
+    const isOpen = openKeys.has(card.key);
+    const group = el('tbody');
+    group.dataset.key = card.key;
 
-    const meta = el('div', 'sessionMeta');
-    meta.appendChild(el('span', 'statusPill lvl-' + latest.level, LEVEL_LABEL[latest.level]));
-    const count = searching ? `${card.list.length} of ${full.list.length}` : String(card.list.length);
-    meta.append(`${count} note${full.list.length === 1 ? '' : 's'} · `);
-    const age = el('span', 'age');
-    age.dataset.ts = latest.ts; // text filled in by refreshTimes()
-    meta.appendChild(age);
-    section.appendChild(meta);
+    const row = el('tr', 'row ' + latest.level + (isOpen ? ' open' : ''));
+    row.title = 'Click to show all notes';
+    const statusCell = el('td');
+    statusCell.append(el('span', 'caret', '▸'), el('span', 'statusPill lvl-' + latest.level, LEVEL_LABEL[latest.level]));
+    const nameCell = el('td');
+    const name = el('span', 'cellText');
+    addHighlighted(name, latest.session);
+    name.title = latest.session;
+    nameCell.appendChild(name);
+    const previewCell = el('td');
+    const preview = el('span', 'cellText preview');
+    addHighlighted(preview, String(shown.text).replace(/\s+/g, ' ').trim());
+    previewCell.appendChild(preview);
+    const whereCell = el('td', 'colWhere cellFaint');
+    const where = el('span', 'cellText');
+    addHighlighted(where, [latest.host, latest.branch].filter(Boolean).join(' · '));
+    whereCell.appendChild(where);
+    const countCell = el('td', 'colCount cellNum',
+      searching ? `${card.list.length}/${full.list.length}` : String(card.list.length));
+    const ageCell = el('td', 'cellAge');
+    ageCell.dataset.ts = latest.ts; // text filled in by refreshTimes()
+    row.append(statusCell, nameCell, previewCell, whereCell, countCell, ageCell);
 
-    const where = [latest.host, latest.branch].filter(Boolean).join(' · ');
-    if(where || latest.cwd || full.claudeSession){
-      const info = el('div', 'cardInfo');
-      if(where){ const line = el('div'); addHighlighted(line, where); info.appendChild(line); }
-      if(latest.cwd){
-        const cwd = el('div', 'cwd');
-        addHighlighted(cwd, latest.cwd);
-        cwd.title = latest.cwd;
-        info.appendChild(cwd);
-      }
-      if(full.claudeSession){
-        const link = el('a', 'claudeLink', 'open in Claude ↗');
-        link.href = claudeUrl(full.claudeSession);
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.title = full.claudeSession;
-        info.appendChild(link);
-      } else {
-        const hint = el('div', 'noLink', 'no Claude link: sent without a session id');
-        hint.title = 'Run message-user with --claude-session session_01… to get an "open in Claude" link here.';
-        info.appendChild(hint);
-      }
-      section.appendChild(info);
+    const detail = el('tr', 'detail');
+    detail.hidden = !isOpen;
+    const detailCell = el('td');
+    detailCell.colSpan = 6;
+
+    const info = el('div', 'detailInfo');
+    if(latest.cwd){
+      const cwd = el('span', 'cwd');
+      addHighlighted(cwd, latest.cwd);
+      info.appendChild(cwd);
     }
+    if(full.claudeSession){
+      const link = el('a', 'claudeLink', 'open in Claude ↗');
+      link.href = claudeUrl(full.claudeSession);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = full.claudeSession;
+      info.appendChild(link);
+    } else {
+      const hint = el('span', 'noLink', 'no Claude link: sent without a session id');
+      hint.title = 'Run message-user with --claude-session session_01… to get an "open in Claude" link here.';
+      info.appendChild(hint);
+    }
+    const clear = el('button', 'linkBtn', 'clear session');
+    clear.addEventListener('click', () => {
+      const task = card.task ? ` on OP #${card.task}` : '';
+      if(confirm(`Clear all ${full.list.length} notes for “${latest.session}”${task}?`)) clearNotes(full.list.map(n => n.id));
+    });
+    const foot = el('div', 'sessionFoot');
+    foot.appendChild(clear);
+    info.appendChild(foot);
+    detailCell.appendChild(info);
 
     const ul = el('ul', 'notes');
     card.list.forEach(n => {
@@ -438,17 +487,32 @@
       li.title = new Date(n.ts).toLocaleString();
       ul.appendChild(li);
     });
-    section.appendChild(ul);
+    detailCell.appendChild(ul);
+    detail.appendChild(detailCell);
 
-    const foot = el('div', 'sessionFoot');
-    const clear = el('button', 'linkBtn', 'clear session');
-    clear.addEventListener('click', () => {
-      const task = card.task ? ` on OP #${card.task}` : '';
-      if(confirm(`Clear all ${full.list.length} notes for “${latest.session}”${task}?`)) clearNotes(full.list.map(n => n.id));
+    row.addEventListener('click', () => {
+      const open = detail.hidden;
+      detail.hidden = !open;
+      row.classList.toggle('open', open);
+      if(open) openKeys.add(card.key); else openKeys.delete(card.key);
     });
-    foot.appendChild(clear);
-    section.appendChild(foot);
-    return section;
+    group.append(row, detail);
+    return group;
+  }
+
+  function renderTable(cards){
+    const table = el('table', 'sessionTable');
+    const cols = el('colgroup');
+    ['cStatus', 'cSession', '', 'cWhere', 'cCount', 'cAge'].forEach(c => cols.appendChild(el('col', c)));
+    table.appendChild(cols);
+    const head = el('thead');
+    const tr = el('tr');
+    [['Status', ''], ['Session', ''], ['Latest note', ''], ['Host · branch', 'colWhere'], ['Notes', 'colCount'], ['Updated', '']]
+      .forEach(([label, cls]) => tr.appendChild(el('th', cls, label)));
+    head.appendChild(tr);
+    table.appendChild(head);
+    cards.forEach(card => table.appendChild(renderSession(card)));
+    return table;
   }
 
   // Update the "5m ago" labels in place, without rebuilding anything.
@@ -461,8 +525,8 @@
 
   function render(){
     // Remember each card's scroll position, because the rebuild resets it.
-    const scrollTops = new Map([...board.querySelectorAll('.session')]
-      .map(card => [card.dataset.key, card.querySelector('.notes').scrollTop]));
+    const scrollTops = new Map([...board.querySelectorAll('tbody')]
+      .map(item => [item.dataset.key, item.querySelector('.notes').scrollTop]));
 
     const all = buildCards(notes);
     const allByKey = new Map(all.map(c => [c.key, c]));
@@ -509,15 +573,13 @@
         `${sec.cards.length} session${sec.cards.length === 1 ? '' : 's'}` + (waitingHere ? ` · ${waitingHere} need you` : '')));
       group.appendChild(head);
 
-      const grid = el('div', 'cards');
-      sec.cards.forEach(card => grid.appendChild(renderCard(card)));
-      group.appendChild(grid);
+      group.appendChild(renderTable(sec.cards));
       board.appendChild(group);
     });
 
-    board.querySelectorAll('.session').forEach(card => {
-      const top = scrollTops.get(card.dataset.key);
-      if(top) card.querySelector('.notes').scrollTop = top;
+    board.querySelectorAll('tbody').forEach(item => {
+      const top = scrollTops.get(item.dataset.key);
+      if(top) item.querySelector('.notes').scrollTop = top;
     });
     refreshTimes();
   }
