@@ -15,8 +15,8 @@ USAGE
 
 OPTIONS
   -t, --op-task NUMBER        OpenProject task number this work belongs to.
-                              Accepts 1234, OP-1234 or #1234. The board groups
-                              sessions into one section per task.
+                              Accepts 1234, OP-1234 or #1234 (0 means no task).
+                              The board groups sessions into one section per task.
   -l, --level LEVEL           How serious / urgent the message is. Default: info
       --seriousness LEVEL     (alias of --level)
                                 info   progress update, nothing needed from me
@@ -111,6 +111,7 @@ esac
 if [ -n "$opTask" ]; then
   opTask="${opTask#\#}"; opTask="${opTask#[Oo][Pp]-}"; opTask="${opTask#[Oo][Pp]}"; opTask="${opTask#\#}"
   [[ "$opTask" =~ ^[0-9]{1,12}$ ]] || die "invalid --op-task (expected a number like 1234, OP-1234 or #1234)"
+  [[ "$opTask" =~ ^0+$ ]] && opTask=""  # 0 means "no task"
 fi
 if [ -n "$claudeSession" ] && ! [[ "$claudeSession" =~ ^[A-Za-z0-9._-]{1,100}$ ]]; then
   die "invalid --claude-session (letters, digits, '.', '_' and '-' only, max 100)"

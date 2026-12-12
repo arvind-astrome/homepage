@@ -2,8 +2,11 @@
 //   POST   /notes   {session, text|message, level?, opTask?, host?, branch?, cwd?, claudeSession?}
 //                                                                  store a note
 //   GET    /notes                                                  all notes
-//   DELETE /notes?session=X      clear one card: X is the claudeSession if notes have one,
-//                                otherwise the session name (no param = everything)
+//   DELETE /notes?id=A&id=B      clear exactly those notes (what the page uses)
+//   DELETE /notes?session=X[&opTask=N]
+//                                clear one session: X is the claudeSession if notes have one,
+//                                otherwise the session name. With opTask, only that task's
+//                                notes ("" = notes without a task). No params = everything.
 // Every request needs:  Authorization: Bearer <secret>   (or X-Note-Secret)
 // CORS is handled explicitly below so a page on gitlab.io can call this.
 
@@ -77,7 +80,7 @@ router.post('/notes', async ({ request }) => {
   const note = {
     id, session, text, ts,
     level: LEVELS.includes(data.level) ? data.level : 'info',
-    opTask: cleanField(data.opTask, 12, /^\d+$/),
+    opTask: /^0+$/.test(String(data.opTask)) ? '' : cleanField(data.opTask, 12, /^\d+$/), // 0 = no task
     host: cleanField(data.host, 100),
     branch: cleanField(data.branch, 200),
     cwd: cleanField(data.cwd, 500),
@@ -87,7 +90,7 @@ router.post('/notes', async ({ request }) => {
   await me.puter.kv.set(`${KEY_PREFIX}${String(ts).padStart(15, '0')}:${id}`, note);
 
   // Drop the oldest notes of this card beyond the cap.
-  const mine = (await listNotes()).filter((n) => cardKey(n) === cardKey(note));
+  const mine = (await listNotes()).filter((n) => cardKey(n) === cardKey(note) && n.opTask === note.opTask);
   for (const old of mine.slice(0, Math.max(0, mine.length - MAX_NOTES_PER_SESSION))) {
     await me.puter.kv.del(`${KEY_PREFIX}${String(old.ts).padStart(15, '0')}:${old.id}`);
   }
@@ -96,8 +99,13 @@ router.post('/notes', async ({ request }) => {
 
 router.delete('/notes', async ({ request }) => {
   if (!authorized(request)) return reply({ error: 'unauthorized' }, 401);
-  const session = new URL(request.url).searchParams.get('session');
-  const doomed = (await listNotes()).filter((n) => !session || cardKey(n) === session);
+  const params = new URL(request.url).searchParams;
+  const session = params.get('session');
+  const task = params.get('opTask'); // null = any task
+  const ids = new Set(params.getAll('id'));
+  const doomed = (await listNotes()).filter((n) => ids.size
+    ? ids.has(n.id)
+    : (!session || cardKey(n) === session) && (task === null || (n.opTask || '') === task));
   for (const note of doomed) {
     await me.puter.kv.del(`${KEY_PREFIX}${String(note.ts).padStart(15, '0')}:${note.id}`);
   }

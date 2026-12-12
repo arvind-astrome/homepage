@@ -21,6 +21,12 @@ Browser (static page on GitHub Pages) ──────── polls every 8s �
   directory, and an **open in Claude** link. A card is highlighted when its latest
   note is a question (`ask`) or failure (`error`), and the tab title shows how many
   need me. Dark theme; colours are CSS variables at the top of the file.
+  - A session that worked on several tasks appears under each one, with only that
+    task's notes.
+  - Notes sent before the session id was passed are attributed to the one Claude
+    session seen with the same session name, host and directory, so they don't make a
+    second card. (If several sessions share all three, they stay separate.)
+  - "clear session" removes exactly the notes on that card.
 - **Backend** (`Worker.js`): a Puter Worker, free under the Puter allowance, with a
   public URL. One KV entry per note, so simultaneous posts can't overwrite each
   other. Every request needs the secret. CORS is answered by the worker so the page
@@ -93,7 +99,7 @@ Run `message-user --help` for the full reference.
 
 | option | meaning | default |
 |--------|---------|---------|
-| `-t, --op-task N` | OpenProject task number (`1234`, `OP-1234` or `#1234`). The page groups sessions into one section per task | none |
+| `-t, --op-task N` | OpenProject task number (`1234`, `OP-1234` or `#1234`). The page groups sessions into one section per task; `0` means no task | none |
 | `-l, --level L` (alias `--seriousness`) | `info` progress, `done` finished, `ask` blocked and needs me, `error` failed | `info` (env `NOTE_LEVEL`) |
 | `-c, --claude-session ID` | Claude session id: own card on the page plus an "open in Claude" link | env `CLAUDE_SESSION_ID`, else none |
 | `-s, --session NAME` | card title | env `NOTE_SESSION`, else the git repo name |
@@ -138,6 +144,32 @@ all use it.
 My original `~/.local/bin/message-user` is untouched and still works. Installing the
 build over it (the `cp` above) replaces it.
 
+## Search, AI help and Puter credits (on the page)
+
+- **Search**: the box above the board filters as you type across note text, session,
+  host, branch, directory, OP task (`op #1234`) and level (`ask`, `needs you`, ...).
+  Matches are highlighted, every term must match, and a card's status still reflects its
+  real latest note while you filter. Press `/` to focus the box, `Esc` to clear it.
+- **Ask AI**: asks Puter's AI a question about the notes (for example "What needs me
+  right now?"; there are one-click suggestions). It is built on Puter.js
+  (`puter.ai.chat`), so you sign in with your own Puter account and it uses your own
+  allowance, not mine. Details:
+  - Puter.js is loaded only when you first press Ask (or on later visits, so the credits
+    can show). Nothing is sent before you press Ask.
+  - Pressing Ask sends the notes currently shown (the search results, if you are
+    searching; at most the newest 300, trimmed to about 24,000 characters) to Puter's AI.
+    Your worker URL and secret are never sent.
+  - The notes are treated as untrusted text in the prompt, and the answer is shown as
+    plain text.
+  - **Model**: the cheapest. By default it tries `meta/muse-ember-1.1:free` (free), and
+    if that errors, `nvidia/nemotron-3.5-lightning` (about $0.03 in / $0.10 out per 1M
+    tokens). Each answer names the model that replied. Set a model in *settings* to use
+    only that one. Model ids and prices come from Puter's model list and can change.
+- **Puter credits**: the button next to *Ask AI* shows how much of your monthly Puter
+  allowance is left (hover for used vs total; amber when under 15%), refreshed after
+  every question. Click it to sign in and check. It uses `puter.auth.getMonthlyUsage()`,
+  which counts your whole Puter account, not just this page.
+
 ## API
 
 All routes need `Authorization: Bearer <secret>` (or `X-Note-Secret`).
@@ -146,8 +178,10 @@ All routes need `Authorization: Bearer <secret>` (or `X-Note-Secret`).
   returns 201. Fields are trimmed and length-limited; `opTask` must be digits and
   `claudeSession` only `[A-Za-z0-9._-]`, otherwise they are stored empty.
 - `GET /notes` returns all notes, oldest first
-- `DELETE /notes?session=X` clears one card (`X` is the `claudeSession` if the notes have
-  one, else the session name); without the parameter it clears everything
+- `DELETE /notes?id=A&id=B` clears exactly those notes (what the page's "clear session" uses)
+- `DELETE /notes?session=X[&opTask=N]` clears a session (`X` is the `claudeSession` if the
+  notes have one, else the session name), optionally only one task's notes
+- `DELETE /notes` with no parameters clears everything
 
 Limits: 100 notes kept per card, 4000 characters per note, 60 per session name.
 
@@ -172,6 +206,9 @@ Limits: 100 notes kept per card, 4000 characters per note, 60 per session name.
   CLI to live worker, then the page rendered against it in jsdom (sections, cards,
   host/branch/cwd, Claude links). **Not yet looked at in a real browser**, and the
   `claude.ai/code/{id}` link format is unverified (it is configurable in settings).
+- Search, Ask AI and the credits display are tested with a fake `puter` object in jsdom
+  (including the model fallback). **Not yet tried against real Puter**: that needs your
+  sign-in, so check that the free model answers and that the credits number looks right.
 - The page polls (about 8 s delay); a Puter Worker can't stream live updates.
 - A worker deployed with a user token runs in its own sandboxed KV, so these notes
   aren't visible to other Puter apps.
