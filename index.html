@@ -27,9 +27,9 @@
     padding:2px 2px 12px;
     display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap;
   }
-  .kicker{ font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--text-faint); font-weight:600; }
-  h1{ font-size:22px; font-weight:700; margin:4px 0 0; letter-spacing:-.01em; }
-  .summary{ font-size:13px; color:var(--text-faint); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .kicker{ font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--text-faint); font-weight:600; }
+  h1{ font-size:18px; font-weight:700; margin:4px 0 0; letter-spacing:-.01em; }
+  .summary{ font-size:12px; color:var(--text-faint); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
   .summary strong{ color:var(--text); font-weight:600; }
   .live{ display:inline-flex; align-items:center; gap:7px; }
   .live::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--text-faint); }
@@ -61,7 +61,7 @@
   .sessionName{ font-size:16px; font-weight:650; margin:0; word-break:break-word; }
   .sessionMeta{ font-size:12px; color:var(--text-faint); margin:6px 0 12px; display:flex; align-items:center; gap:8px; }
   .statusPill{
-    display:inline-block; font-size:10.5px; letter-spacing:.04em; font-weight:600;
+    display:inline-block; font-size:10px; letter-spacing:.03em; white-space:nowrap; font-weight:600;
     padding:2px 9px; border-radius:999px;
     background:color-mix(in srgb, currentColor 15%, transparent);
   }
@@ -71,7 +71,7 @@
   ul.notes{ list-style:none; margin:0; padding:0; max-height:45vh; overflow-y:auto; }
   ul.notes li{
     display:flex; gap:10px; padding:5px 0; align-items:flex-start; border-top:1px solid var(--line);
-    font-size:13px; line-height:1.45;
+    font-size:12px; line-height:1.4;
   }
   ul.notes li.fresh{ background:linear-gradient(90deg, rgba(245,185,66,.14), transparent 70%); animation:dropIn .25s ease; }
   .dot{ flex:none; width:7px; height:7px; margin-top:7px; border-radius:50%; background:currentColor; }
@@ -109,10 +109,8 @@
   .settings p{ margin:10px 0 0; font-size:11.5px; color:var(--text-faint); }
   .board{ display:block; }
   .cards{ display:grid; gap:18px; align-items:start; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); }
-  .taskGroup{ margin-bottom:18px; }
-  .taskHead{ display:flex; align-items:baseline; gap:12px; margin:0; padding:8px 12px; background:#1d2330; border:1px solid var(--line); border-left:3px solid var(--blue); border-radius:10px 10px 0 0; }
-  .taskTitle{ font-size:14px; font-weight:700; margin:0; letter-spacing:-.005em; }
-  .taskMeta{ font-size:12px; color:var(--text-faint); }
+  .taskTitle{ font-size:12.5px; font-weight:700; margin:0; letter-spacing:-.005em; }
+  .taskMeta{ font-size:11px; color:var(--text-faint); }
   h3.sessionName{ font-size:16px; font-weight:650; margin:0; word-break:break-word; }
   .cardInfo{ font-size:12px; color:var(--text-faint); line-height:1.6; margin:-2px 0 12px; }
   .cardInfo .cwd{
@@ -126,13 +124,13 @@
   .toolbar{ display:flex; align-items:center; gap:10px; margin:0 0 12px; flex-wrap:wrap; }
   .toolbar input[type=search]{
     flex:1; min-width:240px; background:var(--card); border:1px solid var(--line); border-radius:10px;
-    color:var(--text); padding:7px 12px; font-size:13.5px; font-family:inherit;
+    color:var(--text); padding:6px 12px; font-size:12.5px; font-family:inherit;
   }
   .toolbar input[type=search]:focus, .ask input:focus{ outline:none; border-color:var(--blue); }
   .searchInfo{ font-size:12.5px; color:var(--text-faint); white-space:nowrap; }
   .askToggle, .ask button[type=submit]{
-    background:var(--blue); color:#0b0d12; border:none; border-radius:10px; padding:10px 18px;
-    font-weight:600; font-size:13.5px;
+    background:var(--blue); color:#0b0d12; border:none; border-radius:10px; padding:7px 16px;
+    font-weight:600; font-size:12.5px;
   }
   .askToggle{ background:transparent; color:var(--blue); border:1px solid var(--blue); }
   .askToggle:hover{ background:rgba(96,165,250,.12); }
@@ -158,16 +156,18 @@
   .askNote{ margin:12px 0 0; font-size:11.5px; color:var(--text-faint); line-height:1.5; }
   .credits{
     background:transparent; border:1px solid var(--line); color:var(--text-faint); border-radius:10px;
-    padding:9px 14px; font-size:12.5px; white-space:nowrap;
+    padding:7px 12px; font-size:11.5px; white-space:nowrap;
   }
   .credits:hover{ color:var(--text); border-color:var(--text-faint); }
   .credits.low{ color:var(--amber); border-color:var(--amber); }
   .credits:disabled{ opacity:.6; cursor:default; }
   mark{ background:rgba(245,185,66,.35); color:inherit; border-radius:3px; padding:0 1px; }
-  .sessionTable{ width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-top:none; border-radius:0 0 10px 10px; overflow:hidden; font-size:13px; table-layout:fixed; }
-  .sessionTable td{ padding:5px 10px; vertical-align:middle; border-top:1px solid var(--line); line-height:1.4; }
-  .sessionTable tbody:first-of-type td{ border-top:none; }
-  .sessionTable col.cCheck{ width:40px; } .sessionTable col.cStatus{ width:84px; } .sessionTable col.cSession{ width:18%; } .sessionTable col.cWhere{ width:16%; }
+  .sessionTable{ width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:12px; table-layout:fixed; }
+  .sessionTable td{ padding:4px 10px; vertical-align:middle; border-top:1px solid var(--line); line-height:1.4; }
+  .sessionTable tbody:first-child td{ border-top:none; }
+  .sessionTable .taskRow td{ background:#1d2330; padding:6px 12px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); box-shadow:inset 3px 0 0 var(--blue); }
+  .taskRow .taskTitle{ display:inline; margin-right:12px; }
+  .sessionTable col.cCheck{ width:36px; } .sessionTable col.cStatus{ width:128px; } .sessionTable col.cSession{ width:18%; } .sessionTable col.cWhere{ width:16%; }
   .sessionTable col.cCount{ width:44px; } .sessionTable col.cAge{ width:76px; }
   tr.row{ cursor:pointer; }
   tr.row:hover td{ background:var(--card-hover); }
@@ -179,15 +179,15 @@
   tr.row.archived, li.archived{ opacity:.5; }
   .cellText{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
   tr.row .cellText.name{ font-weight:600; }
-  .cellFaint{ color:var(--text-faint); font-size:12px; }
-  .cellNum, .cellAge{ color:var(--text-faint); font-size:12px; white-space:nowrap; }
+  .cellFaint{ color:var(--text-faint); font-size:11px; }
+  .cellNum, .cellAge{ color:var(--text-faint); font-size:11px; white-space:nowrap; }
   .cellAge{ text-align:right; }
   .caret{ display:inline-block; width:10px; color:var(--text-faint); transition:transform .15s; font-size:10px; }
   tr.row.open .caret{ transform:rotate(90deg); }
   tr.row.open .cellText.preview{ white-space:normal; }
   tr.detail td{ background:#12161d; padding:2px 12px 6px 40px; }
   tr.detail[hidden]{ display:none; }
-  .detailInfo{ font-size:12px; color:var(--text-faint); display:flex; gap:14px; flex-wrap:wrap; align-items:center; padding:4px 0; }
+  .detailInfo{ font-size:11px; color:var(--text-faint); display:flex; gap:14px; flex-wrap:wrap; align-items:center; padding:4px 0; }
   .detailInfo .cwd{ font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:11.5px; }
   tr.detail .sessionFoot{ border-top:none; padding:0; margin-left:auto; }
   .checkBtn{
@@ -198,7 +198,7 @@
   .checkBtn.on{ background:var(--green); border-color:var(--green); color:#0b0d12; }
   .archiveToggle{
     background:transparent; border:1px solid var(--line); color:var(--text-faint); border-radius:10px;
-    padding:9px 14px; font-size:12.5px; white-space:nowrap;
+    padding:7px 12px; font-size:11.5px; white-space:nowrap;
   }
   .archiveToggle:hover{ color:var(--text); border-color:var(--text-faint); }
   .archiveToggle.on{ color:var(--green); border-color:var(--green); }
@@ -536,12 +536,26 @@
     return group;
   }
 
-  function renderTable(cards){
+  // One table for everything: a header row per OP task, then that task's sessions.
+  function renderTable(sections){
     const table = el('table', 'sessionTable');
     const cols = el('colgroup');
     ['cCheck', 'cStatus', 'cSession', '', 'cWhere', 'cCount', 'cAge'].forEach(c => cols.appendChild(el('col', c)));
     table.appendChild(cols);
-    cards.forEach(card => table.appendChild(renderSession(card)));
+    sections.forEach(sec => {
+      const head = el('tbody');
+      const tr = el('tr', 'taskRow');
+      const td = el('td');
+      td.colSpan = 7;
+      td.appendChild(el('span', 'taskTitle', sec.task ? 'OP #' + sec.task : 'No task'));
+      const waitingHere = sec.cards.filter(needsYou).length;
+      td.appendChild(el('span', 'taskMeta',
+        `${sec.cards.length} session${sec.cards.length === 1 ? '' : 's'}` + (waitingHere ? ` · ${waitingHere} need you` : '')));
+      tr.appendChild(td);
+      head.appendChild(tr);
+      table.appendChild(head);
+      sec.cards.forEach(card => table.appendChild(renderSession(card)));
+    });
     return table;
   }
 
@@ -555,7 +569,7 @@
 
   function render(){
     // Remember each card's scroll position, because the rebuild resets it.
-    const scrollTops = new Map([...board.querySelectorAll('tbody')]
+    const scrollTops = new Map([...board.querySelectorAll('tbody[data-key]')]
       .map(item => [item.dataset.key, item.querySelector('.notes').scrollTop]));
 
     const all = buildCards(pool());
@@ -598,20 +612,9 @@
       return;
     }
 
-    sections.forEach(sec => {
-      const group = el('div', 'taskGroup');
-      const head = el('div', 'taskHead');
-      head.appendChild(el('h2', 'taskTitle', sec.task ? 'OP #' + sec.task : 'No task'));
-      const waitingHere = sec.cards.filter(needsYou).length;
-      head.appendChild(el('span', 'taskMeta',
-        `${sec.cards.length} session${sec.cards.length === 1 ? '' : 's'}` + (waitingHere ? ` · ${waitingHere} need you` : '')));
-      group.appendChild(head);
+    board.appendChild(renderTable(sections));
 
-      group.appendChild(renderTable(sec.cards));
-      board.appendChild(group);
-    });
-
-    board.querySelectorAll('tbody').forEach(item => {
+    board.querySelectorAll('tbody[data-key]').forEach(item => {
       const top = scrollTops.get(item.dataset.key);
       if(top) item.querySelector('.notes').scrollTop = top;
     });
