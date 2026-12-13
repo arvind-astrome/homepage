@@ -2,6 +2,8 @@
 //   POST   /notes   {session, text|message, level?, opTask?, host?, branch?, cwd?, claudeSession?}
 //                                                                  store a note
 //   GET    /notes                                                  all notes
+//   PATCH  /notes?id=A&id=B&archived=1|0
+//                                check off (archive) or restore those notes
 //   DELETE /notes?id=A&id=B      clear exactly those notes (what the page uses)
 //   DELETE /notes?session=X[&opTask=N]
 //                                clear one session: X is the claudeSession if notes have one,
@@ -27,7 +29,7 @@ const cardKey = (note) => note.claudeSession || note.session;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Note-Secret',
 };
 
@@ -95,6 +97,20 @@ router.post('/notes', async ({ request }) => {
     await me.puter.kv.del(`${KEY_PREFIX}${String(old.ts).padStart(15, '0')}:${old.id}`);
   }
   return reply(note, 201);
+});
+
+router.patch('/notes', async ({ request }) => {
+  if (!authorized(request)) return reply({ error: 'unauthorized' }, 401);
+  const params = new URL(request.url).searchParams;
+  const ids = new Set(params.getAll('id'));
+  const archived = params.get('archived') !== '0';
+  if (!ids.size) return reply({ error: 'id is required' }, 400);
+  const targets = (await listNotes()).filter((n) => ids.has(n.id));
+  for (const note of targets) {
+    note.archived = archived;
+    await me.puter.kv.set(`${KEY_PREFIX}${String(note.ts).padStart(15, '0')}:${note.id}`, note);
+  }
+  return reply({ ok: true, updated: targets.length });
 });
 
 router.delete('/notes', async ({ request }) => {

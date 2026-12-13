@@ -16,7 +16,7 @@
   }
   *{ box-sizing:border-box; }
   body{
-    margin:0; min-height:100vh; padding:4vh clamp(16px,3vw,56px) 8vh;
+    margin:0; min-height:100vh; padding:2.5vh clamp(12px,2.5vw,40px) 6vh;
     background:radial-gradient(ellipse at 20% -10%, var(--bg-glow), var(--bg) 60%) fixed;
     font-family:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; color:var(--text);
     -webkit-font-smoothing:antialiased;
@@ -24,11 +24,11 @@
   button{ font-family:inherit; cursor:pointer; }
 
   .masthead{
-    padding:6px 2px 22px; margin-bottom:6px;
+    padding:2px 2px 12px;
     display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap;
   }
   .kicker{ font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--text-faint); font-weight:600; }
-  h1{ font-size:28px; font-weight:700; margin:4px 0 0; letter-spacing:-.01em; }
+  h1{ font-size:22px; font-weight:700; margin:4px 0 0; letter-spacing:-.01em; }
   .summary{ font-size:13px; color:var(--text-faint); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
   .summary strong{ color:var(--text); font-weight:600; }
   .live{ display:inline-flex; align-items:center; gap:7px; }
@@ -68,13 +68,13 @@
   .lvl-ask{ color:var(--amber); } .lvl-error{ color:var(--red); }
   .lvl-done{ color:var(--green); } .lvl-info{ color:var(--blue); }
 
-  ul.notes{ list-style:none; margin:0; padding:0; max-height:50vh; overflow-y:auto; }
+  ul.notes{ list-style:none; margin:0; padding:0; max-height:45vh; overflow-y:auto; }
   ul.notes li{
-    display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line);
-    font-size:13.5px; line-height:1.55;
+    display:flex; gap:10px; padding:5px 0; align-items:flex-start; border-top:1px solid var(--line);
+    font-size:13px; line-height:1.45;
   }
   ul.notes li.fresh{ background:linear-gradient(90deg, rgba(245,185,66,.14), transparent 70%); animation:dropIn .25s ease; }
-  .dot{ flex:none; width:7px; height:7px; margin-top:8px; border-radius:50%; background:currentColor; }
+  .dot{ flex:none; width:7px; height:7px; margin-top:7px; border-radius:50%; background:currentColor; }
   .noteBody{ flex:1; min-width:0; white-space:pre-wrap; word-break:break-word; color:var(--text); }
   .noteTime{ flex:none; font-size:11px; color:var(--text-faint); white-space:nowrap; padding-top:2px; }
   @keyframes dropIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
@@ -109,10 +109,10 @@
   .settings p{ margin:10px 0 0; font-size:11.5px; color:var(--text-faint); }
   .board{ display:block; }
   .cards{ display:grid; gap:18px; align-items:start; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); }
-  .taskGroup{ margin-bottom:34px; }
-  .taskHead{ display:flex; align-items:baseline; gap:14px; margin:0 2px 14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
-  .taskTitle{ font-size:18px; font-weight:700; margin:0; letter-spacing:-.005em; }
-  .taskMeta{ font-size:12.5px; color:var(--text-faint); }
+  .taskGroup{ margin-bottom:18px; }
+  .taskHead{ display:flex; align-items:baseline; gap:12px; margin:0; padding:8px 12px; background:#1d2330; border:1px solid var(--line); border-left:3px solid var(--blue); border-radius:10px 10px 0 0; }
+  .taskTitle{ font-size:14px; font-weight:700; margin:0; letter-spacing:-.005em; }
+  .taskMeta{ font-size:12px; color:var(--text-faint); }
   h3.sessionName{ font-size:16px; font-weight:650; margin:0; word-break:break-word; }
   .cardInfo{ font-size:12px; color:var(--text-faint); line-height:1.6; margin:-2px 0 12px; }
   .cardInfo .cwd{
@@ -123,10 +123,10 @@
   .claudeLink:hover{ color:#93c5fd; }
   .noLink{ font-size:11.5px; font-style:italic; opacity:.8; }
   .settings code{ background:#0b0d12; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
-  .toolbar{ display:flex; align-items:center; gap:12px; margin:0 0 18px; flex-wrap:wrap; }
+  .toolbar{ display:flex; align-items:center; gap:10px; margin:0 0 12px; flex-wrap:wrap; }
   .toolbar input[type=search]{
     flex:1; min-width:240px; background:var(--card); border:1px solid var(--line); border-radius:10px;
-    color:var(--text); padding:10px 14px; font-size:14px; font-family:inherit;
+    color:var(--text); padding:7px 12px; font-size:13.5px; font-family:inherit;
   }
   .toolbar input[type=search]:focus, .ask input:focus{ outline:none; border-color:var(--blue); }
   .searchInfo{ font-size:12.5px; color:var(--text-faint); white-space:nowrap; }
@@ -164,12 +164,11 @@
   .credits.low{ color:var(--amber); border-color:var(--amber); }
   .credits:disabled{ opacity:.6; cursor:default; }
   mark{ background:rgba(245,185,66,.35); color:inherit; border-radius:3px; padding:0 1px; }
-  .sessionTable{ width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; font-size:13.5px; table-layout:fixed; }
-  .sessionTable th{ text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); font-weight:600; padding:10px 12px; border-bottom:1px solid var(--line); }
-  .sessionTable td{ padding:10px 12px; vertical-align:middle; border-top:1px solid var(--line); }
+  .sessionTable{ width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-top:none; border-radius:0 0 10px 10px; overflow:hidden; font-size:13px; table-layout:fixed; }
+  .sessionTable td{ padding:5px 10px; vertical-align:middle; border-top:1px solid var(--line); line-height:1.4; }
   .sessionTable tbody:first-of-type td{ border-top:none; }
-  .sessionTable col.cStatus{ width:104px; } .sessionTable col.cSession{ width:19%; } .sessionTable col.cWhere{ width:17%; }
-  .sessionTable col.cCount{ width:64px; } .sessionTable col.cAge{ width:90px; }
+  .sessionTable col.cCheck{ width:40px; } .sessionTable col.cStatus{ width:84px; } .sessionTable col.cSession{ width:18%; } .sessionTable col.cWhere{ width:16%; }
+  .sessionTable col.cCount{ width:44px; } .sessionTable col.cAge{ width:76px; }
   tr.row{ cursor:pointer; }
   tr.row:hover td{ background:var(--card-hover); }
   tr.row td:first-child{ box-shadow:inset 3px 0 0 var(--text-faint); }
@@ -177,17 +176,32 @@
   tr.row.error td:first-child{ box-shadow:inset 3px 0 0 var(--red); }
   tr.row.done td:first-child{ box-shadow:inset 3px 0 0 var(--green); }
   tr.row.info td:first-child{ box-shadow:inset 3px 0 0 var(--blue); }
+  tr.row.archived, li.archived{ opacity:.5; }
   .cellText{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
-  .cellFaint{ color:var(--text-faint); font-size:12.5px; }
-  .cellNum, .cellAge{ color:var(--text-faint); font-size:12.5px; white-space:nowrap; }
-  .caret{ display:inline-block; width:12px; color:var(--text-faint); transition:transform .15s; }
+  tr.row .cellText.name{ font-weight:600; }
+  .cellFaint{ color:var(--text-faint); font-size:12px; }
+  .cellNum, .cellAge{ color:var(--text-faint); font-size:12px; white-space:nowrap; }
+  .cellAge{ text-align:right; }
+  .caret{ display:inline-block; width:10px; color:var(--text-faint); transition:transform .15s; font-size:10px; }
   tr.row.open .caret{ transform:rotate(90deg); }
   tr.row.open .cellText.preview{ white-space:normal; }
-  tr.detail td{ background:#12161d; padding:6px 16px 10px 28px; }
+  tr.detail td{ background:#12161d; padding:2px 12px 6px 40px; }
   tr.detail[hidden]{ display:none; }
-  .detailInfo{ font-size:12px; color:var(--text-faint); display:flex; gap:16px; flex-wrap:wrap; align-items:center; padding:6px 0; }
+  .detailInfo{ font-size:12px; color:var(--text-faint); display:flex; gap:14px; flex-wrap:wrap; align-items:center; padding:4px 0; }
   .detailInfo .cwd{ font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:11.5px; }
-  tr.detail .sessionFoot{ border-top:none; padding:4px 0 0; margin-left:auto; }
+  tr.detail .sessionFoot{ border-top:none; padding:0; margin-left:auto; }
+  .checkBtn{
+    width:20px; height:20px; padding:0; border-radius:50%; border:1.5px solid var(--text-faint); background:transparent;
+    color:transparent; font-size:12px; line-height:1; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle;
+  }
+  .checkBtn:hover{ border-color:var(--green); color:var(--green); }
+  .checkBtn.on{ background:var(--green); border-color:var(--green); color:#0b0d12; }
+  .archiveToggle{
+    background:transparent; border:1px solid var(--line); color:var(--text-faint); border-radius:10px;
+    padding:9px 14px; font-size:12.5px; white-space:nowrap;
+  }
+  .archiveToggle:hover{ color:var(--text); border-color:var(--text-faint); }
+  .archiveToggle.on{ color:var(--green); border-color:var(--green); }
   @media (max-width:760px){
     .sessionTable col.cWhere, .sessionTable .colWhere, .sessionTable col.cCount, .sessionTable .colCount{ display:none; }
   }
@@ -210,6 +224,7 @@
   <div class="toolbar">
     <input type="search" id="search" placeholder="Search notes, sessions, hosts, branches, tasks…   ( / )" autocomplete="off" spellcheck="false" aria-label="Search notes">
     <span class="searchInfo" id="searchInfo"></span>
+    <button type="button" class="archiveToggle" id="archiveToggle" title="Show notes you have checked off">Archived</button>
     <button type="button" class="credits" id="credits" title="Click to check your Puter credits (signs you in to Puter)">Puter credits</button>
     <button type="button" class="askToggle" id="askToggle">Ask AI</button>
   </div>
@@ -287,11 +302,13 @@
   const askButton = document.getElementById('askButton');
   const answerBox = document.getElementById('answer');
   const creditsBtn = document.getElementById('credits');
+  const archiveToggle = document.getElementById('archiveToggle');
 
   let config = readConfig();
   let notes = [];
   let query = '';
   let loadedOnce = false;
+  let showArchived = false; // also list notes that have been checked off
   let lastSignature = ''; // ids of the last rendered notes; skip re-render when unchanged
   const freshIds = new Set();
   const openKeys = new Set(); // rows the user has expanded
@@ -339,9 +356,13 @@
     return terms.every(term => haystack.includes(term));
   }
 
+  // Notes on the board: checked-off (archived) ones only appear when "Archived" is on.
+  const pool = () => showArchived ? notes : notes.filter(n => !n.archived);
+
   function visibleNotes(){
     const terms = searchTerms();
-    return terms.length ? notes.filter(n => matches(n, terms)) : notes;
+    const base = pool();
+    return terms.length ? base.filter(n => matches(n, terms)) : base;
   }
 
   // Append text with the search terms wrapped in <mark> (built with DOM nodes, never HTML).
@@ -419,12 +440,23 @@
     const group = el('tbody');
     group.dataset.key = card.key;
 
-    const row = el('tr', 'row ' + latest.level + (isOpen ? ' open' : ''));
+        const openIds = card.list.filter(n => !n.archived).map(n => n.id);
+    const allDone = openIds.length === 0;
+    const row = el('tr', 'row ' + latest.level + (isOpen ? ' open' : '') + (allDone ? ' archived' : ''));
     row.title = 'Click to show all notes';
+    const checkCell = el('td');
+    const rowCheck = el('button', 'checkBtn' + (allDone ? ' on' : ''), '✓');
+    rowCheck.type = 'button';
+    rowCheck.title = allDone ? 'Restore all notes of this session' : 'Mark all notes of this session as addressed (archive)';
+    rowCheck.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setArchived(allDone ? card.list.map(n => n.id) : openIds, !allDone);
+    });
+    checkCell.appendChild(rowCheck);
     const statusCell = el('td');
     statusCell.append(el('span', 'caret', '▸'), el('span', 'statusPill lvl-' + latest.level, LEVEL_LABEL[latest.level]));
     const nameCell = el('td');
-    const name = el('span', 'cellText');
+    const name = el('span', 'cellText name');
     addHighlighted(name, latest.session);
     name.title = latest.session;
     nameCell.appendChild(name);
@@ -440,12 +472,12 @@
       searching ? `${card.list.length}/${full.list.length}` : String(card.list.length));
     const ageCell = el('td', 'cellAge');
     ageCell.dataset.ts = latest.ts; // text filled in by refreshTimes()
-    row.append(statusCell, nameCell, previewCell, whereCell, countCell, ageCell);
+    row.append(checkCell, statusCell, nameCell, previewCell, whereCell, countCell, ageCell);
 
     const detail = el('tr', 'detail');
     detail.hidden = !isOpen;
     const detailCell = el('td');
-    detailCell.colSpan = 6;
+    detailCell.colSpan = 7;
 
     const info = el('div', 'detailInfo');
     if(latest.cwd){
@@ -477,13 +509,17 @@
 
     const ul = el('ul', 'notes');
     card.list.forEach(n => {
-      const li = el('li', freshIds.has(n.id) ? 'fresh' : '');
+      const li = el('li', (freshIds.has(n.id) ? 'fresh' : '') + (n.archived ? ' archived' : ''));
       li.dataset.id = n.id;
+      const check = el('button', 'checkBtn' + (n.archived ? ' on' : ''), '✓');
+      check.type = 'button';
+      check.title = n.archived ? 'Restore this note' : 'Mark as addressed (archive)';
+      check.addEventListener('click', () => setArchived([n.id], !n.archived));
       const body = el('div', 'noteBody');
       addHighlighted(body, n.text);
       const when = el('span', 'noteTime');
       when.dataset.ts = n.ts;
-      li.append(el('span', 'dot lvl-' + n.level), body, when);
+      li.append(check, el('span', 'dot lvl-' + n.level), body, when);
       li.title = new Date(n.ts).toLocaleString();
       ul.appendChild(li);
     });
@@ -503,14 +539,8 @@
   function renderTable(cards){
     const table = el('table', 'sessionTable');
     const cols = el('colgroup');
-    ['cStatus', 'cSession', '', 'cWhere', 'cCount', 'cAge'].forEach(c => cols.appendChild(el('col', c)));
+    ['cCheck', 'cStatus', 'cSession', '', 'cWhere', 'cCount', 'cAge'].forEach(c => cols.appendChild(el('col', c)));
     table.appendChild(cols);
-    const head = el('thead');
-    const tr = el('tr');
-    [['Status', ''], ['Session', ''], ['Latest note', ''], ['Host · branch', 'colWhere'], ['Notes', 'colCount'], ['Updated', '']]
-      .forEach(([label, cls]) => tr.appendChild(el('th', cls, label)));
-    head.appendChild(tr);
-    table.appendChild(head);
     cards.forEach(card => table.appendChild(renderSession(card)));
     return table;
   }
@@ -528,7 +558,7 @@
     const scrollTops = new Map([...board.querySelectorAll('tbody')]
       .map(item => [item.dataset.key, item.querySelector('.notes').scrollTop]));
 
-    const all = buildCards(notes);
+    const all = buildCards(pool());
     const allByKey = new Map(all.map(c => [c.key, c]));
     const searching = searchTerms().length > 0;
     const shownNotes = visibleNotes();
@@ -546,16 +576,20 @@
     );
     document.title = (waiting ? `(${waiting}) ` : '') + 'Sessions';
     clearAllBtn.hidden = all.length === 0;
-    searchInfo.textContent = searching ? `${shownNotes.length} of ${notes.length} notes` : '';
+    searchInfo.textContent = searching ? `${shownNotes.length} of ${pool().length} notes` : '';
+    const archivedCount = notes.filter(n => n.archived).length;
+    archiveToggle.textContent = (showArchived ? 'Hide archived' : 'Archived') + (archivedCount ? ` (${archivedCount})` : '');
+    archiveToggle.classList.toggle('on', showArchived);
 
     if(!config.url || !config.secret){
       board.appendChild(el('div', 'empty', 'Open settings and enter your worker URL and secret to start.'));
       return;
     }
-    if(notes.length === 0){
+    if(pool().length === 0){
       const empty = el('div', 'empty');
       if(loadedOnce) empty.append('No notes yet. From any session run ', el('code', '', 'message-user "starting the auth refactor"'));
       else empty.append('Loading…');
+      if(loadedOnce && notes.length > 0) empty.textContent = 'All caught up. Everything has been archived.';
       board.appendChild(empty);
       return;
     }
@@ -603,7 +637,7 @@
       const next = await response.json();
 
       // Nothing new: leave the page exactly as it is (this is what stops the flicker).
-      const signature = next.map(n => n.id).join(',');
+      const signature = next.map(n => n.id + (n.archived ? '*' : '')).join(',');
       if(loadedOnce && signature === lastSignature){ setLive('live', 'on'); return; }
       lastSignature = signature;
 
@@ -642,6 +676,24 @@
     }catch(err){ console.error('clear failed', err); }
     poll();
   }
+
+  // Check off (archive) or restore notes. Updates the page straight away, then tells the worker.
+  async function setArchived(ids, archived){
+    const wanted = new Set(ids);
+    notes.forEach(n => { if(wanted.has(n.id)) n.archived = archived; });
+    render();
+    try{
+      for(let i = 0; i < ids.length; i += 80){
+        const query = ids.slice(i, i + 80).map(id => 'id=' + encodeURIComponent(id)).join('&');
+        const response = await api(`/notes?${query}&archived=${archived ? 1 : 0}`, { method:'PATCH' });
+        if(!response.ok) throw new Error('HTTP ' + response.status + (response.status === 404 || response.status === 405 ? ' (redeploy the worker with Deploy.sh)' : ''));
+      }
+    }catch(err){ console.error('archive failed', err); alert('Could not save that: ' + err.message); }
+    lastSignature = '';
+    poll();
+  }
+
+  archiveToggle.addEventListener('click', () => { showArchived = !showArchived; render(); });
 
   clearAllBtn.addEventListener('click', () => {
     if(confirm('Clear every note from every session?')) clearNotes();
