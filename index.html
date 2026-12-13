@@ -687,9 +687,11 @@
     render();
     try{
       for(let i = 0; i < ids.length; i += 80){
-        const query = ids.slice(i, i + 80).map(id => 'id=' + encodeURIComponent(id)).join('&');
-        const response = await api(`/notes?${query}&archived=${archived ? 1 : 0}`, { method:'PATCH' });
-        if(!response.ok) throw new Error('HTTP ' + response.status + (response.status === 404 || response.status === 405 ? ' (redeploy the worker with Deploy.sh)' : ''));
+        const response = await api('/notes', {
+          method:'POST', headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify({ archive: ids.slice(i, i + 80), archived }),
+        });
+        if(!response.ok) throw new Error('HTTP ' + response.status + (response.status === 400 ? ' (redeploy the worker with Deploy.sh)' : ''));
       }
     }catch(err){ console.error('archive failed', err); alert('Could not save that: ' + err.message); }
     lastSignature = '';
